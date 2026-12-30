@@ -59,7 +59,7 @@ export type Data = {
 export type Props = {
   data: Data
   page: string
-  go: (page: string) => void
+  go: (page: string, editApplication?: boolean) => void
   refresh: () => Promise<void>
   run: (fn: () => Promise<unknown>) => Promise<void>
   busy: boolean

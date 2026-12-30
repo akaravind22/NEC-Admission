@@ -32,6 +32,7 @@ function App() {
     [error, fail] = useState(''),
     [loading, load] = useState(true),
     [menu, toggle] = useState(false),
+    [openApplicationEditor, setOpenApplicationEditor] = useState(false),
     [collapsed, setCollapsed] = useState(false)
   const content = useRef<HTMLElement>(null)
   const signedIn = Boolean(data)
@@ -47,7 +48,8 @@ function App() {
     return () => animation?.cancel()
   }, [page, signedIn])
 
-  function go(next: string) {
+  function go(next: string, editApplication = false) {
+    setOpenApplicationEditor(editApplication)
     navigate(next)
     toggle(false)
     fail('')
@@ -199,7 +201,10 @@ function App() {
               </div>
             </header>
             <main id="admission-content" ref={content}>
-              <Area key={student ? page : user.role} {...{ page, go, data, refresh, busy, run }} />
+              <Area
+                key={student ? page : user.role}
+                {...{ page, go, data, refresh, busy, run, openApplicationEditor }}
+              />
             </main>
           </div>
         </div>

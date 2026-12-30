@@ -12,11 +12,11 @@ type Attempt = {
   serverTime: string
   title: string
 }
-export function StudentArea(props: Props) {
+export function StudentArea(props: Props & { openApplicationEditor?: boolean }) {
   const confirmAction = useConfirmation()
   const { data, page, run, refresh, busy, go } = props
   const s = data.students[0]
-  const [edit, setEdit] = useState(false),
+  const [edit, setEdit] = useState(Boolean(props.openApplicationEditor)),
     [attempt, open] = useState<Attempt>()
   const verified = s.verification === 'Verified'
   useEffect(() => {
@@ -206,59 +206,110 @@ export function StudentArea(props: Props) {
         )}
       </div>
     )
-  const latest = data.schedule.find((e) => e.status === 'Open') || data.schedule.at(-1)
-  const action = s.merit ? 'Results' : verified ? 'Entrance exam' : 'My application'
+  const correcting = s.verification === 'Correction'
+  const latest =
+    data.schedule.find((exam) => exam.status === 'Open') ||
+    data.schedule
+      .filter((exam) => exam.status === 'Scheduled')
+      .sort((a, b) => Date.parse(a.opens) - Date.parse(b.opens))[0]
+  const steps = [
+    { label: 'Enquiry submitted', done: true, time: s.created },
+    { label: correcting ? 'Correction requested' : 'Application verification', done: verified },
+    { label: 'Entrance exam', done: Boolean(s.submitted), time: s.submitted },
+    { label: 'Merit rank', done: s.merit != null },
+    { label: 'Seat allocation', done: Boolean(s.department) },
+  ]
+  const current = steps.findIndex((step) => !step.done)
+  const next = s.department
+    ? {
+        title: 'Seat confirmed',
+        text: 'Your allotted department is ' + s.department + '.',
+        page: 'Results',
+        label: 'View results',
+      }
+    : s.merit != null
+      ? {
+          title: s.seat === 'Waiting' ? 'On the waiting list' : 'Awaiting seat allocation',
+          text: 'Your merit rank is ' + s.merit + '.',
+          page: 'Results',
+          label: 'View results',
+        }
+      : s.submitted
+        ? {
+            title: 'Exam submitted',
+            text: 'Your result will appear once evaluation is complete.',
+            page: 'Results',
+            label: 'View results',
+          }
+        : verified
+          ? {
+              title: latest ? 'Entrance exam' : 'Awaiting exam schedule',
+              text: latest ? latest.title : 'Your exam schedule will appear after it is published.',
+              page: 'Entrance exam',
+              label: 'View exam schedule',
+            }
+          : {
+              title: correcting ? 'Correction requested' : 'Awaiting verification',
+              text: s.reason || 'You can update your application while it is under review.',
+              page: 'My application',
+              label: correcting ? 'Correct application' : 'Edit application',
+            }
   return (
     <div className="stack">
-      <div className="banner">
+      <section className="student-welcome">
         <div>
-          <small>{s.number} &nbsp; / &nbsp; B.E. / B.Tech.</small>
+          <small>{s.number} / B.E. / B.Tech.</small>
           <h2>Welcome, {s.name.split(' ')[0]}</h2>
           <Badge value={s.verification} />
         </div>
-      </div>
-      <div className="grid split">
+        <img src="/nec-campus.jpg" alt="National Engineering College campus" />
+      </section>
+      <div className="grid split student-overview">
         <section className="panel">
           <h2>Application progress</h2>
-          <div className="timeline">
-            {[
-              ['Enquiry submitted', true],
-              ['Application verified', verified],
-              ['Entrance exam submitted', s.submitted],
-              ['Rank generated', s.merit],
-              ['Seat allocated', s.department],
-            ].map(([k, v]) => (
-              <div key={String(k)} className={v ? 'complete' : ''}>
-                {v ? <CheckCircle2 size={20} /> : <Circle size={20} />}
-                {k}
-              </div>
+          <ol className="admission-timeline">
+            {steps.map((step, index) => (
+              <li
+                key={step.label}
+                data-complete={step.done}
+                aria-current={index === current ? 'step' : undefined}
+              >
+                <span className="timeline-marker" aria-hidden="true">
+                  {step.done ? <CheckCircle2 size={20} /> : <Circle size={16} />}
+                </span>
+                <div>
+                  <strong>{step.label}</strong>
+                  <small>
+                    {step.time
+                      ? stamp(step.time)
+                      : step.done
+                        ? 'Complete'
+                        : index === current
+                          ? 'Current stage'
+                          : 'Upcoming'}
+                  </small>
+                </div>
+              </li>
             ))}
-          </div>
+          </ol>
         </section>
-        <section className="panel">
-          <h2>
-            {s.merit
-              ? 'Admission result'
-              : verified
-                ? 'Entrance exam'
-                : s.verification === 'Correction'
-                  ? 'Correction requested'
-                  : 'Awaiting verification'}
-          </h2>
-          <p>
-            {s.merit
-              ? 'Rank ' + s.merit + ' · ' + (s.department || s.seat)
-              : verified
-                ? latest
-                  ? latest.title + ' · ' + stamp(latest.opens) + ' – ' + stamp(latest.closes)
-                  : 'Your exam schedule will appear here.'
-                : s.reason || 'Admissions staff will review your enquiry.'}
-          </p>
-          <div className="info">
-            Class 12 cutoff <strong>{s.cutoff} / 200</strong>
-          </div>
-          <button className="primary" onClick={() => go(action)}>
-            {action}
+        <section className="panel student-next">
+          <small>Next action</small>
+          <h2>{next.title}</h2>
+          <p>{next.text}</p>
+          {verified && !s.submitted && latest && (
+            <p>
+              {stamp(latest.opens)} ? {stamp(latest.closes)}
+            </p>
+          )}
+          <dl>
+            <div>
+              <dt>Class 12 cutoff</dt>
+              <dd>{s.cutoff} / 200</dd>
+            </div>
+          </dl>
+          <button className="primary" onClick={() => go(next.page, next.page === 'My application')}>
+            {next.label}
             <ArrowRight size={17} />
           </button>
         </section>
