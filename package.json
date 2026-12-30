@@ -1,0 +1,23 @@
+{
+  "name": "campusgate",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n API,WEB \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "build": "npm run build --workspaces",
+    "start": "npm start -w backend",
+    "db:local": "npm run db:local -w backend",
+    "db:setup": "npm run db:setup -w backend",
+    "test": "npm test -w backend",
+    "test:browser": "npm run build && npm run test:browser -w backend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.0",
+    "prettier": "^3.5.0"
+  }
+}

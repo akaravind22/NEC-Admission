@@ -1,0 +1,33 @@
+{
+  "name": "@nec/backend",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc --noEmit",
+    "start": "tsx src/index.ts",
+    "db:local": "node scripts/local-mysql.mjs",
+    "db:setup": "tsx scripts/setup.ts",
+    "test": "node scripts/test.mjs",
+    "test:browser": "node scripts/test.mjs --browser"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^16.5.0",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.0.0",
+    "helmet": "^8.1.0",
+    "mysql2": "^3.14.2",
+    "tsx": "^4.20.3",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/cookie-parser": "^1.4.8",
+    "@types/express": "^5.0.3",
+    "@types/node": "^22.15.0",
+    "playwright-core": "^1.53.2",
+    "typescript": "^5.8.3"
+  }
+}

@@ -1,0 +1,357 @@
+import { useState } from 'react'
+import {
+  GraduationCap,
+  BriefcaseBusiness,
+  KeyRound,
+  Mail,
+  Eye,
+  EyeOff,
+  ArrowRight,
+  CircleHelp,
+  BookOpen,
+  ArrowLeft,
+  Check,
+  ShieldCheck,
+} from 'lucide-react'
+import { api, Brand, Details, departments, Modal, type Student, type Props } from './shared'
+type Receipt = { reference: string; loginNumber: string; to: string }
+type PublicProps = Pick<Props, 'run' | 'busy' | 'refresh'>
+export function SignIn({ run, busy, refresh }: PublicProps) {
+  const [applying, apply] = useState(false),
+    [staff, setStaff] = useState(false),
+    [show, reveal] = useState(false),
+    [help, setHelp] = useState(false),
+    [reset, setReset] = useState(false)
+  const [email, setEmail] = useState(''),
+    [password, setPassword] = useState(''),
+    [receipt, received] = useState<Receipt>()
+  function mail(r: Receipt) {
+    received(r)
+    setEmail(r.to)
+    setPassword('')
+    setStaff(false)
+    setReset(false)
+    apply(false)
+  }
+  return (
+    <div className="public">
+      <header>
+        <Brand />
+        <button className="link" onClick={() => setHelp(true)}>
+          <CircleHelp size={18} />
+          Help
+        </button>
+      </header>
+      <main>
+        {applying ? (
+          <Enquiry busy={busy} run={run} cancel={() => apply(false)} done={mail} />
+        ) : (
+          <section className="login">
+            <div className="campus">
+              <img src="/campus.png" alt="Illustrated college campus with a clock tower" />
+              <div className="intro">
+                <div className="eyebrow">
+                  B.E. / B.TECH. <span /> 2027–28
+                </div>
+                <h1>
+                  Engineering
+                  <br />
+                  admissions
+                </h1>
+                <button className="white" onClick={() => apply(true)}>
+                  <BookOpen size={19} />
+                  Student enquiry form
+                  <ArrowRight size={18} />
+                </button>
+              </div>
+            </div>
+            <div className="signin">
+              <h2>{reset ? 'New login number' : 'Welcome back'}</h2>
+              <p>
+                {reset ? 'Use the same browser you applied from.' : 'Sign in to your admission portal.'}
+              </p>
+              {!reset && (
+                <div className="tabs">
+                  {['Student', 'Staff'].map((t, i) => (
+                    <button
+                      key={t}
+                      aria-pressed={staff === !!i}
+                      onClick={() => {
+                        setStaff(!!i)
+                        setPassword('')
+                        reveal(false)
+                      }}
+                    >
+                      {i ? <BriefcaseBusiness /> : <GraduationCap />}
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  run(async () => {
+                    if (reset) return mail(await api('replacement', { email }))
+                    await api('login', { email, password, type: staff ? 'Staff' : 'Student' })
+                    await refresh()
+                  })
+                }}
+              >
+                <label>
+                  {staff ? 'Staff email' : 'Registered email'}
+                  <span className="field">
+                    <Mail />
+                    <input
+                      required
+                      type="email"
+                      autoComplete="username"
+                      placeholder="Enter your email address"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                    />
+                  </span>
+                </label>
+                {!reset && (
+                  <label>
+                    {staff ? 'Password' : 'Generated login number'}
+                    <span className="field">
+                      <KeyRound />
+                      <input
+                        required
+                        type={show ? 'text' : 'password'}
+                        autoComplete="current-password"
+                        inputMode={staff ? 'text' : 'numeric'}
+                        pattern={staff ? undefined : '[0-9]{8}'}
+                        maxLength={staff ? 72 : 8}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder={staff ? 'Enter your password' : 'Enter your 8-digit number'}
+                      />
+                      <button
+                        className="icon"
+                        type="button"
+                        aria-label={show ? 'Hide password' : 'Show password'}
+                        onClick={() => reveal(!show)}
+                      >
+                        {show ? <EyeOff /> : <Eye />}
+                      </button>
+                    </span>
+                  </label>
+                )}
+                <button disabled={busy} className="primary wide">
+                  {busy ? 'Please wait…' : reset ? 'Request new number' : 'Sign in'}
+                  <ArrowRight size={18} />
+                </button>
+              </form>
+              {!staff ? (
+                <button className="link center" onClick={() => setReset(!reset)}>
+                  {reset ? 'Back to sign in' : 'Request a new login number'}
+                </button>
+              ) : (
+                <p className="center">For Admin and Principal accounts</p>
+              )}
+            </div>
+          </section>
+        )}
+      </main>
+      <footer>
+        <span>© 2027 National engineering College</span>
+        <span>
+          <ShieldCheck size={16} /> Admissions 2027–28
+        </span>
+      </footer>
+      {help && (
+        <Modal title="Admission help" close={() => setHelp(false)}>
+          <h3>New students</h3>
+          <p>
+            Open the student enquiry form. Enter your personal details, Class 12 marks and four different
+            departments in order of preference. Save the eight-digit number from the simulated email.
+          </p>
+          <h3>Returning students</h3>
+          <p>
+            Use the Student tab. Your CG reference is a public student ID. Sign in with your email and
+            private login number. For a replacement, use the browser where you first applied.
+          </p>
+          <h3>Entrance exam</h3>
+          <p>
+            After verification, request computer approval in Entrance exam. Use that browser on a laptop
+            or desktop to sit the test.
+          </p>
+          <h3>College staff</h3>
+          <p>Choose Staff for both Admin and Principal sign-in.</p>
+        </Modal>
+      )}
+      {receipt && (
+        <Modal title="Simulated email" close={() => received(undefined)}>
+          <p>To {receipt.to}</p>
+          <h3>Admission login details</h3>
+          <p>
+            Student ID <strong>{receipt.reference}</strong>
+          </p>
+          <div className="info">
+            Private login number<h2 className="digits">{receipt.loginNumber}</h2>
+          </div>
+          <p>Save this number before closing. Use it with your registered email to sign in.</p>
+          <button
+            className="primary"
+            onClick={() => {
+              setPassword(receipt.loginNumber)
+              received(undefined)
+            }}
+          >
+            Use login details
+          </button>
+        </Modal>
+      )}
+    </div>
+  )
+}
+const steps = ['Personal', 'Academics', 'Preferences', 'Review']
+const fields = [
+  ['name', 'Full name'],
+  ['dob', 'Date of birth', 'date'],
+  ['email', 'Registered email', 'email'],
+  ['mobile', 'Mobile number', 'tel'],
+  ['city', 'City'],
+  ['state', 'State'],
+  ['school', 'School name'],
+  ['board', 'Class 12 board'],
+  ['passingYear', 'Passing year', 'number'],
+  ['maths', 'Mathematics', 'number'],
+  ['physics', 'Physics', 'number'],
+  ['chemistry', 'Chemistry', 'number'],
+]
+export function Enquiry({
+  s,
+  run,
+  busy,
+  cancel,
+  done,
+}: { s?: Student; cancel: () => void; done: (r: Receipt) => void } & Pick<Props, 'run' | 'busy'>) {
+  const [step, next] = useState(0),
+    [values, set] = useState<Record<string, string | number>>(() =>
+      Object.fromEntries(fields.map(([k]) => [k, (s?.[k as keyof Student] ?? '') as string | number])),
+    ),
+    [prefs, choose] = useState(s?.preferences || ['', '', '', ''])
+  const cutoff = Number(values.maths) + (Number(values.physics) + Number(values.chemistry)) / 2
+  const data = { ...values, cutoff, preferences: prefs }
+  return (
+    <section className="panel enquiry">
+      <div className="row between">
+        <button className="link" onClick={cancel}>
+          <ArrowLeft size={16} />
+          {s ? 'Cancel' : 'Sign in'}
+        </button>
+        <strong>Step {step + 1} of 4</strong>
+      </div>
+      <h2>{s ? 'Correct application' : 'Student enquiry form'}</h2>
+      {s && <p className="alert">{s.reason}</p>}
+      <div className="steps">
+        {steps.map((t, i) => (
+          <button
+            key={t}
+            className={i <= step ? 'active' : ''}
+            disabled={i >= step}
+            onClick={() => next(i)}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (step < 3) return next(step + 1)
+          if (confirm('Submit this application for verification?'))
+            run(async () => done(await api(s ? 'correction' : 'enquiry', data)))
+        }}
+      >
+        {step < 2 && (
+          <>
+            <h3>{step ? 'Class 12 details' : 'Personal details'}</h3>
+            <div className="grid">
+              {fields.slice(step * 6, step * 6 + 6).map(([k, title, type]) => (
+                <label key={k}>
+                  {title}
+                  {type === 'number' && k !== 'passingYear' ? ' / 100' : ''}
+                  <input
+                    required
+                    type={type || 'text'}
+                    minLength={k === 'name' ? 2 : 1}
+                    disabled={!!s && k === 'email'}
+                    min={type === 'number' ? (k === 'passingYear' ? 1950 : 0) : undefined}
+                    max={
+                      type === 'date'
+                        ? new Date().toISOString().slice(0, 10)
+                        : k === 'passingYear'
+                          ? new Date().getFullYear() + 1
+                          : 100
+                    }
+                    pattern={k === 'mobile' ? '[0-9]{10}' : undefined}
+                    title={k === 'mobile' ? 'Enter 10 digits' : title}
+                    value={values[k]}
+                    onChange={(e) =>
+                      set({
+                        ...values,
+                        [k]:
+                          type === 'number' && e.target.value !== ''
+                            ? Number(e.target.value)
+                            : e.target.value,
+                      })
+                    }
+                  />
+                </label>
+              ))}
+            </div>
+            {step === 1 && (
+              <p className="info">
+                Maths + (Physics + Chemistry) / 2 <b> = {cutoff} / 200</b>
+              </p>
+            )}
+          </>
+        )}
+        {step === 2 && (
+          <>
+            <h3>Choose four departments</h3>
+            <p>Start with your first choice. Each department can appear once.</p>
+            <div className="grid">
+              {prefs.map((p, i) => (
+                <label key={i}>
+                  Preference {i + 1}
+                  <select
+                    required
+                    value={p}
+                    onChange={(e) => choose(prefs.map((v, j) => (j === i ? e.target.value : v)))}
+                  >
+                    <option value="">Select department</option>
+                    {departments.map((d) => (
+                      <option key={d} disabled={p !== d && prefs.includes(d)}>
+                        {d}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+            <p>AIDS stands for Artificial Intelligence and Data Science.</p>
+          </>
+        )}
+        {step === 3 && <Details s={data} />}
+        <div className="row between actions">
+          {step > 0 ? (
+            <button type="button" className="secondary" onClick={() => next(step - 1)}>
+              Back
+            </button>
+          ) : (
+            <span />
+          )}
+          <button className="primary" disabled={busy}>
+            {step === 3 ? <Check size={17} /> : null}
+            {step === 3 ? 'Submit enquiry' : step === 2 ? 'Review enquiry' : 'Continue'}
+          </button>
+        </div>
+      </form>
+    </section>
+  )
+}

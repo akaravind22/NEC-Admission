@@ -1,0 +1,423 @@
+import { useEffect, useRef, useState } from 'react'
+import { Clock3, Circle, CheckCircle2, Flag, MonitorCheck, ArrowRight } from 'lucide-react'
+import { api, stamp, Details, Events, Badge, type Props, type Question } from './shared'
+import { Enquiry } from './Public'
+type Answer = { choice: number | null; review: boolean }
+type Attempt = {
+  exam: number
+  questions: Question[]
+  answers: Record<number, Answer>
+  deadline: string
+  serverTime: string
+  title: string
+}
+export function StudentArea(props: Props) {
+  const { data, page, run, refresh, busy, go } = props
+  const s = data.students[0]
+  const [edit, setEdit] = useState(false),
+    [attempt, open] = useState<Attempt>()
+  const verified = s.verification === 'Verified'
+  useEffect(() => {
+    if (attempt || page !== 'Entrance exam') return
+    const timer = setInterval(() => void refresh().catch(() => {}), 10000)
+    return () => clearInterval(timer)
+  }, [page, attempt])
+  if (page === 'Entrance exam' && attempt)
+    return (
+      <Paper
+        attempt={attempt}
+        finish={() => {
+          open(undefined)
+          go('Results')
+          run(refresh)
+        }}
+      />
+    )
+  if (page === 'My application') {
+    if (edit && s.verification === 'Correction')
+      return (
+        <Enquiry
+          {...props}
+          s={s}
+          cancel={() => setEdit(false)}
+          done={() => {
+            setEdit(false)
+            run(refresh)
+          }}
+        />
+      )
+    return (
+      <div className="panel">
+        <div className="row between">
+          <h2>{s.number}</h2>
+          <Badge value={s.verification} />
+        </div>
+        <Details s={s} />
+        {s.verification === 'Correction' && (
+          <button className="primary" onClick={() => setEdit(true)}>
+            Correct application
+          </button>
+        )}
+      </div>
+    )
+  }
+  if (page === 'Notifications')
+    return (
+      <section className="panel">
+        <Events items={data.notices} />
+      </section>
+    )
+  if (page === 'Results')
+    return (
+      <div className="stack">
+        <div className="stats">
+          {[
+            ['Exam marks', s.marks == null ? '—' : s.marks + ' / 100'],
+            ['Cutoff', s.cutoff + ' / 200'],
+            ['Rank', s.merit || '—'],
+            ['Seat status', s.department || s.seat],
+          ].map(([k, v]) => (
+            <div key={k}>
+              <small>{k}</small>
+              <h2>{v}</h2>
+            </div>
+          ))}
+        </div>
+        <div className="panel">
+          <h2>
+            {s.department
+              ? 'Seat confirmed in ' + s.department
+              : s.seat === 'Waiting'
+                ? 'You are on the waiting list'
+                : s.merit
+                  ? 'Awaiting a seat decision'
+                  : 'No submitted exam yet'}
+          </h2>
+          {s.decided && <p>{stamp(s.decided)}</p>}
+          {s.merit && (
+            <p>
+              Ranks update as submissions are evaluated. Equal exam marks and cutoff scores share a rank.
+            </p>
+          )}
+          <h3>Department preferences</h3>
+          <div className="row wrap">
+            {s.preferences.map((v, i) => (
+              <Badge key={v} value={i + 1 + ' · ' + v} />
+            ))}
+          </div>
+        </div>
+      </div>
+    )
+  if (page === 'Entrance exam')
+    return (
+      <div className="stack">
+        {s.submitted ? (
+          <div className="panel">
+            <h2>Exam submitted</h2>
+            <p>{stamp(s.submitted)}</p>
+            <button className="primary" onClick={() => go('Results')}>
+              View results
+            </button>
+          </div>
+        ) : !verified ? (
+          <div className="alert">Your application must be verified before exam access.</div>
+        ) : (
+          <>
+            <div className="panel">
+              <h2 className="row">
+                <MonitorCheck />
+                Computer approval
+              </h2>
+              {!data.computer ? (
+                <p className="alert">
+                  Phones and tablets are blocked. Open this page on a laptop or desktop.
+                </p>
+              ) : (
+                <>
+                  <p>
+                    This browser · <Badge value={data.device} />
+                  </p>
+                  {['Revoked', 'Unregistered'].includes(data.device) && (
+                    <button
+                      className="primary"
+                      disabled={busy}
+                      onClick={() =>
+                        run(async () => {
+                          await api('register-device', {})
+                          await refresh()
+                        })
+                      }
+                    >
+                      Request computer approval
+                    </button>
+                  )}
+                  {data.device === 'Pending' && (
+                    <p>Waiting for Admin approval. Keep this browser and its cookies.</p>
+                  )}
+                </>
+              )}
+              <p>
+                Use the same approved computer throughout. Your answers save as you go. The timer
+                continues during disconnections. The exam ends at the earlier of the time limit or
+                scheduled close.
+              </p>
+            </div>
+            {!data.schedule.length && <div className="panel">No upcoming exam has been published.</div>}
+            {data.schedule.map((e) => (
+              <div className="panel" key={e.id}>
+                <div className="row between">
+                  <h2>{e.title}</h2>
+                  <Badge value={e.status} />
+                </div>
+                <p>
+                  {stamp(e.opens)} – {stamp(e.closes)}
+                </p>
+                <p>
+                  {e.total} questions · {e.minutes} minutes · 100 marks · No negative marking
+                </p>
+                <button
+                  disabled={!data.computer || data.device !== 'Approved' || e.status !== 'Open' || busy}
+                  className="primary"
+                  onClick={() => {
+                    if (
+                      s.started ||
+                      confirm('Start your only attempt? Your timer will begin immediately.')
+                    )
+                      run(async () => {
+                        open(
+                          await api('attempt', { exam: e.id, action: s.started ? 'resume' : 'start' }),
+                        )
+                        await refresh()
+                      })
+                  }}
+                >
+                  {s.started ? 'Resume exam' : 'Start exam'}
+                </button>
+              </div>
+            ))}
+          </>
+        )}
+      </div>
+    )
+  const latest = data.schedule.find((e) => e.status === 'Open') || data.schedule.at(-1)
+  const action = s.merit ? 'Results' : verified ? 'Entrance exam' : 'My application'
+  return (
+    <div className="stack">
+      <div className="banner">
+        <div>
+          <small>{s.number} &nbsp; / &nbsp; B.E. / B.Tech.</small>
+          <h2>Welcome, {s.name.split(' ')[0]}</h2>
+          <Badge value={s.verification} />
+        </div>
+      </div>
+      <div className="grid split">
+        <section className="panel">
+          <h2>Application progress</h2>
+          <div className="timeline">
+            {[
+              ['Enquiry submitted', true],
+              ['Application verified', verified],
+              ['Entrance exam submitted', s.submitted],
+              ['Rank generated', s.merit],
+              ['Seat allocated', s.department],
+            ].map(([k, v]) => (
+              <div key={String(k)} className={v ? 'complete' : ''}>
+                {v ? <CheckCircle2 size={20} /> : <Circle size={20} />}
+                {k}
+              </div>
+            ))}
+          </div>
+        </section>
+        <section className="panel">
+          <h2>
+            {s.merit
+              ? 'Admission result'
+              : verified
+                ? 'Entrance exam'
+                : s.verification === 'Correction'
+                  ? 'Correction requested'
+                  : 'Awaiting verification'}
+          </h2>
+          <p>
+            {s.merit
+              ? 'Rank ' + s.merit + ' · ' + (s.department || s.seat)
+              : verified
+                ? latest
+                  ? latest.title + ' · ' + stamp(latest.opens) + ' – ' + stamp(latest.closes)
+                  : 'Your exam schedule will appear here.'
+                : s.reason || 'Admissions staff will review your enquiry.'}
+          </p>
+          <div className="info">
+            Class 12 cutoff <strong>{s.cutoff} / 200</strong>
+          </div>
+          <button className="primary" onClick={() => go(action)}>
+            {action}
+            <ArrowRight size={17} />
+          </button>
+        </section>
+      </div>
+      <section className="panel">
+        <h2>Latest notifications</h2>
+        <Events items={data.notices.slice(0, 3)} />
+      </section>
+    </div>
+  )
+}
+function Paper({ attempt: a, finish }: { attempt: Attempt; finish: () => void }) {
+  const [index, move] = useState(0),
+    [answers, set] = useState(a.answers),
+    [msg, status] = useState('Ready'),
+    [sending, submit] = useState(false)
+  const [end] = useState(() => Date.now() + Date.parse(a.deadline) - Date.parse(a.serverTime))
+  const [seconds, tick] = useState(Math.max(0, Math.ceil((end - Date.now()) / 1000)))
+  const pending = useRef(new Map<number, Answer>()),
+    saving = useRef(false)
+  const done = useRef(false)
+  function complete() {
+    if (!done.current) {
+      done.current = true
+      finish()
+    }
+  }
+  const q = a.questions[index],
+    answer = answers[q.id] || { choice: null, review: false }
+  async function flush() {
+    if (saving.current) return
+    saving.current = true
+    try {
+      while (pending.current.size) {
+        const [question, v] = pending.current.entries().next().value!
+        status('Saving…')
+        await api('attempt', { action: 'save', exam: a.exam, question, ...v })
+        if (pending.current.get(question) === v) pending.current.delete(question)
+      }
+      status('All answers saved')
+    } catch (e) {
+      status('Unsaved · ' + (e as Error).message + ' Retrying…')
+    } finally {
+      saving.current = false
+    }
+  }
+  function change(v: Answer) {
+    set({ ...answers, [q.id]: v })
+    pending.current.set(q.id, v)
+    void flush()
+  }
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const left = Math.max(0, Math.ceil((end - Date.now()) / 1000))
+      tick(left)
+      if (!left) {
+        clearInterval(timer)
+        setTimeout(complete, 1100)
+      } else if (pending.current.size) void flush()
+    }, 1000)
+    const guard = (e: BeforeUnloadEvent) => {
+      if (pending.current.size) e.preventDefault()
+    }
+    const sync = setInterval(async () => {
+      try {
+        const d = await api('dashboard')
+        if (d.students[0].submitted) complete()
+      } catch {
+        /* Keep the server deadline during a disconnection. */
+      }
+    }, 15000)
+    window.addEventListener('beforeunload', guard)
+    return () => {
+      done.current = true
+      clearInterval(sync)
+      clearInterval(timer)
+      window.removeEventListener('beforeunload', guard)
+    }
+  }, [])
+  const count = Object.values(answers).filter((v) => v.choice !== null).length
+  return (
+    <div className="stack">
+      <div className="row between">
+        <h2>{a.title}</h2>
+        <span className="timer">
+          <Clock3 size={18} />
+          {new Date(seconds * 1000).toISOString().slice(11, 19)}
+        </span>
+      </div>
+      <fieldset className="panel" disabled={!seconds || sending}>
+        <div className="row between">
+          <strong>
+            Question {index + 1} of {a.questions.length}
+          </strong>
+          <span>{count} answered</span>
+        </div>
+        <progress max={a.questions.length} value={index + 1} />
+        <h2>{q.prompt}</h2>
+        <div className="grid">
+          {q.choices.map((v, i) => (
+            <button
+              className={'option ' + (answer.choice === i ? 'selected' : '')}
+              key={i}
+              onClick={() => change({ ...answer, choice: i })}
+            >
+              {'ABCD'[i]}. {v}
+            </button>
+          ))}
+        </div>
+        <div className="row between wrap">
+          <p aria-live="polite">{msg}</p>
+          <button className="link" onClick={() => change({ ...answer, choice: null })}>
+            Clear answer
+          </button>
+        </div>
+        <div className="row wrap between actions">
+          <button className="secondary" disabled={!index} onClick={() => move(index - 1)}>
+            Back
+          </button>
+          <button className="soft" onClick={() => change({ ...answer, review: !answer.review })}>
+            <Flag size={16} />
+            {answer.review ? 'Remove review' : 'Mark for review'}
+          </button>
+          <button
+            className="primary"
+            disabled={index === a.questions.length - 1}
+            onClick={() => move(index + 1)}
+          >
+            Save and next
+          </button>
+        </div>
+      </fieldset>
+      <div className="panel">
+        <h3>Question navigation</h3>
+        <div className="row wrap">
+          {a.questions.map((item, i) => (
+            <button
+              key={item.id}
+              className={
+                i === index ? 'primary' : answers[item.id]?.choice != null ? 'soft' : 'secondary'
+              }
+              onClick={() => move(i)}
+            >
+              {i + 1}
+              {answers[item.id]?.review && <Flag size={15} />}
+            </button>
+          ))}
+        </div>
+        <button
+          className="primary actions"
+          disabled={!seconds || sending || msg.startsWith('Saving') || pending.current.size > 0}
+          onClick={async () => {
+            if (!confirm('Submit ' + count + ' answered questions? This is final.')) return
+            submit(true)
+            try {
+              await api('attempt', { action: 'submit', exam: a.exam })
+              complete()
+            } catch (e) {
+              status((e as Error).message)
+              submit(false)
+            }
+          }}
+        >
+          Submit exam
+        </button>
+      </div>
+    </div>
+  )
+}
