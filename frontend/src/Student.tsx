@@ -34,7 +34,8 @@ export function StudentArea(props: Props) {
       />
     )
   if (page === 'My application') {
-    if (edit && s.verification === 'Correction')
+    const canEdit = s.verification === 'Pending' || s.verification === 'Correction'
+    if (edit && canEdit)
       return (
         <Enquiry
           {...props}
@@ -50,14 +51,16 @@ export function StudentArea(props: Props) {
       <div className="panel">
         <div className="row between">
           <h2>{s.number}</h2>
-          <Badge value={s.verification} />
+          <div className="row wrap">
+            <Badge value={s.verification} />
+            {canEdit && (
+              <button className="primary" onClick={() => setEdit(true)}>
+                {s.verification === 'Correction' ? 'Correct application' : 'Edit application'}
+              </button>
+            )}
+          </div>
         </div>
         <Details s={s} />
-        {s.verification === 'Correction' && (
-          <button className="primary" onClick={() => setEdit(true)}>
-            Correct application
-          </button>
-        )}
       </div>
     )
   }

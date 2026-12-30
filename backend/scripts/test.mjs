@@ -16,6 +16,7 @@ const args = [
   '--console',
   '--datadir=' + folder.replaceAll('\\', '/'),
   '--secure-file-priv=NULL',
+  '--skip-log-bin',
   '--innodb-buffer-pool-size=48M',
 ]
 const result = spawnSync(bin, [...args, '--initialize-insecure'], {

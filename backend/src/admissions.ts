@@ -55,9 +55,14 @@ async function save(c: Conn, f: z.infer<typeof form>, account: number, id?: numb
   ]
   const fields =
     'dob=?,mobile=?,city=?,state=?,school=?,board=?,passing_year=?,maths=?,physics=?,chemistry=?'
+  const updating = id !== undefined
   if (id) {
     const row = await one('SELECT verification FROM applications WHERE student=? FOR UPDATE', [id], c)
-    check(row.verification === 'Correction', 'Only returned applications can be changed.', 409)
+    check(
+      row?.verification === 'Pending' || row?.verification === 'Correction',
+      'Applications can be edited before verification or when corrections are requested.',
+      409,
+    )
     await query('UPDATE accounts SET display_name=? WHERE id=?', [f.name, account], c)
     await query('UPDATE campusgate_student.students SET ' + fields + ' WHERE id=?', [...values, id], c)
     await query("UPDATE applications SET verification='Pending',reason=NULL WHERE student=?", [id], c)
@@ -71,8 +76,17 @@ async function save(c: Conn, f: z.infer<typeof form>, account: number, id?: numb
     await query('INSERT INTO applications(student) VALUES(?)', [id], c)
   }
   for (const [index, dept] of f.preferences.entries())
-    await query('INSERT INTO campusgate_student.preferences(student,priority,department) VALUES(?,?,?)', [id, index + 1, dept], c)
-  await log(c, account, id, 'Enquiry submitted for verification')
+    await query(
+      'INSERT INTO campusgate_student.preferences(student,priority,department) VALUES(?,?,?)',
+      [id, index + 1, dept],
+      c,
+    )
+  await log(
+    c,
+    account,
+    id,
+    updating ? 'Application updated for verification' : 'Enquiry submitted for verification',
+  )
   return id
 }
 function mail(res: Response, to: string, id: number, number: string) {

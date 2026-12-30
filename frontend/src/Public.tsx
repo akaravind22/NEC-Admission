@@ -245,7 +245,13 @@ export function Enquiry({
         </button>
         <strong>Step {step + 1} of 4</strong>
       </div>
-      <h2>{s ? 'Correct application' : 'Student enquiry form'}</h2>
+      <h2>
+        {s
+          ? s.verification === 'Correction'
+            ? 'Correct application'
+            : 'Edit application'
+          : 'Student enquiry form'}
+      </h2>
       {s && <p className="alert">{s.reason}</p>}
       <div className="steps">
         {steps.map((t, i) => (
@@ -348,7 +354,13 @@ export function Enquiry({
           )}
           <button className="primary" disabled={busy}>
             {step === 3 ? <Check size={17} /> : null}
-            {step === 3 ? 'Submit enquiry' : step === 2 ? 'Review enquiry' : 'Continue'}
+            {step === 3
+              ? s?.verification === 'Pending'
+                ? 'Save changes'
+                : 'Submit enquiry'
+              : step === 2
+                ? 'Review enquiry'
+                : 'Continue'}
           </button>
         </div>
       </form>

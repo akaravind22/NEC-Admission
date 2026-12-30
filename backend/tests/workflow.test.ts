@@ -94,6 +94,8 @@ test('enquiry, simulated mail, replacement, correction and verification', async 
   assert.equal(d.students.length, 1)
   assert.equal(d.students[0].cutoff, 180.5)
   assert.deepEqual(d.schedule, [])
+  await student('correction', { ...form, school: 'Updated school' })
+  assert.equal((await student('dashboard')).students[0].school, 'Updated school')
   await admin('verify', { id, status: 'Correction', reason: 'Please check Maths' })
   await student('correction', { ...form, maths: 95 })
   await admin('verify', { id, status: 'Verified' })
