@@ -1,42 +1,29 @@
 import { useState, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
-import {
-  LayoutDashboard,
-  FileText,
-  Users,
-  BookOpen,
-  CalendarDays,
-  MonitorCheck,
-  Trophy,
-  Armchair,
-  Clock,
-  Activity,
-  Bell,
-  Menu,
-  LogOut,
-  RefreshCw,
-  X,
-} from 'lucide-react'
-import '@fontsource-variable/inter/index.css'
+import { Icon } from './ims/Icon'
+import '@fontsource-variable/archivo'
+import './ims/design.css'
 import './style.css'
-import { api, Brand, type Data } from './shared'
+import './ims/admission.css'
+import { api, type Data } from './shared'
+import { ConfirmationProvider } from './ims/Confirmation'
 import { SignIn } from './Public'
 import { StudentArea } from './Student'
 import { StaffArea } from './Staff'
 const icons = {
-  Overview: LayoutDashboard,
-  'My application': FileText,
-  'Entrance exam': MonitorCheck,
-  Results: Trophy,
-  Notifications: Bell,
-  Students: Users,
-  'Question banks': BookOpen,
-  Examinations: CalendarDays,
-  Computers: MonitorCheck,
-  'Rank list': Trophy,
-  'Seat allocation': Armchair,
-  'Waiting list': Clock,
-  Activity,
+  Overview: 'dashboard',
+  'My application': 'file',
+  'Entrance exam': 'marks',
+  Results: 'results',
+  Notifications: 'notification',
+  Students: 'student',
+  'Question banks': 'book',
+  Examinations: 'calendar',
+  Computers: 'nptel',
+  'Rank list': 'trophy',
+  'Seat allocation': 'allocate',
+  'Waiting list': 'pending',
+  Activity: 'history',
 }
 function App() {
   const [data, setData] = useState<Data>(),
@@ -44,7 +31,8 @@ function App() {
     [busy, setBusy] = useState(false),
     [error, fail] = useState(''),
     [loading, load] = useState(true),
-    [menu, toggle] = useState(false)
+    [menu, toggle] = useState(false),
+    [collapsed, setCollapsed] = useState(false)
   function go(next: string) {
     navigate(next)
     toggle(false)
@@ -106,27 +94,55 @@ function App() {
         <div className="toast row" role="alert">
           {error}
           <button className="icon" aria-label="Dismiss" onClick={() => fail('')}>
-            <X />
+            <Icon name="close" />
           </button>
         </div>
       )}
       {data && user ? (
-        <div className="shell">
-          <aside className={menu ? 'expanded' : ''}>
-            <Brand />
-            <nav>
+        <div className="shell" data-collapsed={collapsed}>
+          <aside className="ds-menu" data-open={menu} data-collapsed={collapsed} id="admission-menu">
+            <div className="ds-menu-head">
+              <div className="ds-menu-profile">
+                <span className="ds-avatar">{user.name.slice(0, 1)}</span>
+                <div className="ds-menu-person">
+                  <strong className="ds-menu-name">{user.name}</strong>
+                  <small className="ds-menu-role">{user.role}</small>
+                </div>
+              </div>
+              <button
+                className="ds-menu-toggle ds-menu-collapse"
+                aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
+                onClick={() => setCollapsed(!collapsed)}
+              >
+                <Icon name={collapsed ? 'right' : 'left'} />
+              </button>
+              <button
+                className="ds-menu-toggle ds-menu-close"
+                aria-label="Close menu"
+                onClick={() => toggle(false)}
+              >
+                <Icon name="close" />
+              </button>
+            </div>
+            <nav className="ds-menu-nav" aria-label="Admission navigation">
               {pages.map((key) => {
-                const Icon = icons[key]
                 return (
-                  <button key={key} className={page === key ? 'current' : ''} onClick={() => go(key)}>
-                    <Icon />
-                    {key}
+                  <button
+                    key={key}
+                    className="ds-menu-item"
+                    aria-label={key}
+                    aria-current={page === key ? 'page' : undefined}
+                    onClick={() => go(key)}
+                  >
+                    <Icon name={icons[key]} size={20} />
+                    <span>{key}</span>
                   </button>
                 )
               })}
             </nav>
             <button
-              className="logout"
+              className="ds-menu-item signout"
+              aria-label="Sign out"
               onClick={() =>
                 run(async () => {
                   await api('logout', {})
@@ -135,24 +151,28 @@ function App() {
                 })
               }
             >
-              <LogOut />
-              Sign out
+              <Icon name="logout" size={20} />
+              <span>Sign out</span>
             </button>
           </aside>
           {menu && (
             <button className="scrim" aria-label="Close navigation" onClick={() => toggle(false)} />
           )}
           <div className="workspace">
-            <header>
+            <header className="ds-masthead">
               <button
                 className="icon burger"
                 aria-label="Menu"
                 aria-expanded={menu}
+                aria-controls="admission-menu"
                 onClick={() => toggle(!menu)}
               >
-                <Menu />
+                <Icon name="menu" size={22} />
               </button>
-              <span className="crumb">Admission portal &nbsp; / &nbsp; 2027–28</span>
+              <div className="masthead-title">
+                <small>Admission portal</small>
+                <h1 className="ds-title">{page === 'Overview' ? user.role + ' dashboard' : page}</h1>
+              </div>
               <div className="row">
                 <button
                   className="icon"
@@ -160,17 +180,11 @@ function App() {
                   aria-label="Refresh"
                   onClick={() => run(refresh)}
                 >
-                  <RefreshCw className={busy ? 'spin' : ''} size={18} />
+                  <Icon name="refresh" className={busy ? 'spin' : ''} size={20} />
                 </button>
-                <span className="avatar">{user.name.slice(0, 1)}</span>
-                <div>
-                  <strong>{user.name}</strong>
-                  <small>{user.role}</small>
-                </div>
               </div>
             </header>
-            <main>
-              <h1>{page === 'Overview' ? user.role + ' dashboard' : page}</h1>
+            <main id="admission-content">
               <Area key={student ? page : user.role} {...{ page, go, data, refresh, busy, run }} />
             </main>
           </div>
@@ -181,4 +195,10 @@ function App() {
     </>
   )
 }
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(
+  <div className="ds">
+    <ConfirmationProvider>
+      <App />
+    </ConfirmationProvider>
+  </div>,
+)

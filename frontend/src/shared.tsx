@@ -91,7 +91,7 @@ export async function api(path: string, body?: unknown) {
 export function Brand() {
   return (
     <div className="brand">
-      <img src="/mark.svg" alt="" />
+      <img src="/nec-seal.png" alt="" />
       <div>
         National engineering College<small>Admission portal</small>
       </div>

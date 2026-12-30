@@ -1,3 +1,4 @@
+import { useConfirmation } from './ims/Confirmation'
 import { useState } from 'react'
 import {
   GraduationCap,
@@ -8,7 +9,6 @@ import {
   EyeOff,
   ArrowRight,
   CircleHelp,
-  BookOpen,
   ArrowLeft,
   Check,
   ShieldCheck,
@@ -34,133 +34,143 @@ export function SignIn({ run, busy, refresh }: PublicProps) {
     apply(false)
   }
   return (
-    <div className="public">
-      <header>
-        <Brand />
-        <button className="link" onClick={() => setHelp(true)}>
-          <CircleHelp size={18} />
-          Help
-        </button>
-      </header>
-      <main>
+    <div className={applying ? 'public public-enquiry' : 'public public-auth'}>
+      {applying && (
+        <header>
+          <Brand />
+          <button className="link" onClick={() => setHelp(true)}>
+            <CircleHelp size={18} />
+            Help
+          </button>
+        </header>
+      )}
+      <div className="public-main">
         {applying ? (
           <Enquiry busy={busy} run={run} cancel={() => apply(false)} done={mail} />
         ) : (
-          <section className="login">
-            <div className="campus">
-              <img src="/campus.png" alt="Illustrated college campus with a clock tower" />
-              <div className="intro">
-                <div className="eyebrow">
-                  B.E. / B.TECH. <span /> 2027–28
-                </div>
-                <h1>
-                  Engineering
-                  <br />
-                  admissions
-                </h1>
-                <button className="white" onClick={() => apply(true)}>
-                  <BookOpen size={19} />
-                  Student enquiry form
-                  <ArrowRight size={18} />
-                </button>
+          <section className="ds-auth">
+            <div className="ds-auth-side">
+              <img
+                src="/nec-campus.jpg"
+                alt="National Engineering College campus"
+                className="ds-auth-photo"
+              />
+              <div className="ds-auth-name">
+                <strong>National Engineering College</strong>
+                <span>K.R. Nagar, Kovilpatti</span>
               </div>
             </div>
-            <div className="signin">
-              <h2>{reset ? 'New login number' : 'Welcome back'}</h2>
-              <p>
-                {reset ? 'Use the same browser you applied from.' : 'Sign in to your admission portal.'}
-              </p>
-              {!reset && (
-                <div className="tabs">
-                  {['Student', 'Staff'].map((t, i) => (
-                    <button
-                      key={t}
-                      aria-pressed={staff === !!i}
-                      onClick={() => {
-                        setStaff(!!i)
-                        setPassword('')
-                        reveal(false)
-                      }}
-                    >
-                      {i ? <BriefcaseBusiness /> : <GraduationCap />}
-                      {t}
-                    </button>
-                  ))}
+            <main className="ds-auth-main">
+              <div className="ds-auth-form signin">
+                <div className="row between auth-brand">
+                  <img src="/nec-seal.png" alt="" className="ds-auth-seal" />
+                  <button className="link" onClick={() => setHelp(true)}>
+                    Help
+                  </button>
                 </div>
-              )}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  run(async () => {
-                    if (reset) return mail(await api('replacement', { email }))
-                    await api('login', { email, password, type: staff ? 'Staff' : 'Student' })
-                    await refresh()
-                  })
-                }}
-              >
-                <label>
-                  {staff ? 'Staff email' : 'Registered email'}
-                  <span className="field">
-                    <Mail />
-                    <input
-                      required
-                      type="email"
-                      autoComplete="username"
-                      placeholder="Enter your email address"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                    />
-                  </span>
-                </label>
+                <h1 className="ds-title">{reset ? 'New login number' : 'Admission portal'}</h1>
+                <p>
+                  {reset
+                    ? 'Use the same browser you applied from.'
+                    : 'Sign in to your admission portal.'}
+                </p>
                 {!reset && (
+                  <div className="tabs">
+                    {['Student', 'Staff'].map((t, i) => (
+                      <button
+                        key={t}
+                        aria-pressed={staff === !!i}
+                        onClick={() => {
+                          setStaff(!!i)
+                          setPassword('')
+                          reveal(false)
+                        }}
+                      >
+                        {i ? <BriefcaseBusiness /> : <GraduationCap />}
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    run(async () => {
+                      if (reset) return mail(await api('replacement', { email }))
+                      await api('login', { email, password, type: staff ? 'Staff' : 'Student' })
+                      await refresh()
+                    })
+                  }}
+                >
                   <label>
-                    {staff ? 'Password' : 'Generated login number'}
+                    {staff ? 'Staff email' : 'Registered email'}
                     <span className="field">
-                      <KeyRound />
+                      <Mail />
                       <input
                         required
-                        type={show ? 'text' : 'password'}
-                        autoComplete="current-password"
-                        inputMode={staff ? 'text' : 'numeric'}
-                        pattern={staff ? undefined : '[0-9]{8}'}
-                        maxLength={staff ? 72 : 8}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder={staff ? 'Enter your password' : 'Enter your 8-digit number'}
+                        type="email"
+                        autoComplete="username"
+                        placeholder="Enter your email address"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
                       />
-                      <button
-                        className="icon"
-                        type="button"
-                        aria-label={show ? 'Hide password' : 'Show password'}
-                        onClick={() => reveal(!show)}
-                      >
-                        {show ? <EyeOff /> : <Eye />}
-                      </button>
                     </span>
                   </label>
+                  {!reset && (
+                    <label>
+                      {staff ? 'Password' : 'Generated login number'}
+                      <span className="field">
+                        <KeyRound />
+                        <input
+                          required
+                          type={show ? 'text' : 'password'}
+                          autoComplete="current-password"
+                          inputMode={staff ? 'text' : 'numeric'}
+                          pattern={staff ? undefined : '[0-9]{8}'}
+                          maxLength={staff ? 72 : 8}
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder={staff ? 'Enter your password' : 'Enter your 8-digit number'}
+                        />
+                        <button
+                          className="icon"
+                          type="button"
+                          aria-label={show ? 'Hide password' : 'Show password'}
+                          onClick={() => reveal(!show)}
+                        >
+                          {show ? <EyeOff /> : <Eye />}
+                        </button>
+                      </span>
+                    </label>
+                  )}
+                  <button disabled={busy} className="primary wide">
+                    {busy ? 'Please wait…' : reset ? 'Request new number' : 'Sign in'}
+                    <ArrowRight size={18} />
+                  </button>
+                </form>
+                {!staff ? (
+                  <button className="link center" onClick={() => setReset(!reset)}>
+                    {reset ? 'Back to sign in' : 'Request a new login number'}
+                  </button>
+                ) : (
+                  <p className="center">For Admin and Principal accounts</p>
                 )}
-                <button disabled={busy} className="primary wide">
-                  {busy ? 'Please wait…' : reset ? 'Request new number' : 'Sign in'}
-                  <ArrowRight size={18} />
+                <button className="secondary wide enquiry-link" onClick={() => apply(true)}>
+                  Student enquiry form
                 </button>
-              </form>
-              {!staff ? (
-                <button className="link center" onClick={() => setReset(!reset)}>
-                  {reset ? 'Back to sign in' : 'Request a new login number'}
-                </button>
-              ) : (
-                <p className="center">For Admin and Principal accounts</p>
-              )}
-            </div>
+              </div>
+            </main>
           </section>
         )}
-      </main>
-      <footer>
-        <span>© 2027 National engineering College</span>
-        <span>
-          <ShieldCheck size={16} /> Admissions 2027–28
-        </span>
-      </footer>
+      </div>
+      {applying && (
+        <footer>
+          <span>© 2027 National engineering College</span>
+          <span>
+            <ShieldCheck size={16} /> Admissions 2027–28
+          </span>
+        </footer>
+      )}
       {help && (
         <Modal title="Admission help" close={() => setHelp(false)}>
           <h3>New students</h3>
@@ -229,6 +239,7 @@ export function Enquiry({
   cancel,
   done,
 }: { s?: Student; cancel: () => void; done: (r: Receipt) => void } & Pick<Props, 'run' | 'busy'>) {
+  const confirmAction = useConfirmation()
   const [step, next] = useState(0),
     [values, set] = useState<Record<string, string | number>>(() =>
       Object.fromEntries(fields.map(([k]) => [k, (s?.[k as keyof Student] ?? '') as string | number])),
@@ -258,6 +269,7 @@ export function Enquiry({
           <button
             key={t}
             className={i <= step ? 'active' : ''}
+            aria-current={i === step ? 'step' : undefined}
             disabled={i >= step}
             onClick={() => next(i)}
           >
@@ -266,10 +278,10 @@ export function Enquiry({
         ))}
       </div>
       <form
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault()
           if (step < 3) return next(step + 1)
-          if (confirm('Submit this application for verification?'))
+          if (await confirmAction('Submit this application for verification?'))
             run(async () => done(await api(s ? 'correction' : 'enquiry', data)))
         }}
       >

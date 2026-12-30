@@ -1,3 +1,4 @@
+import { useConfirmation } from './ims/Confirmation'
 import { useEffect, useState } from 'react'
 import {
   Download,
@@ -22,6 +23,7 @@ import {
   type Exam,
 } from './shared'
 export function StaffArea(p: Props) {
+  const confirmAction = useConfirmation()
   const { data: d, page, go, busy, run, refresh } = p
   const principal = d.user.role === 'Principal'
   const [search, find] = useState(''),
@@ -52,8 +54,8 @@ export function StaffArea(p: Props) {
       (waiting || !status || (page === 'Students' ? x.verification : x.seat) === status),
   )
   const sum = (k: 'remaining' | 'allocated' | 'capacity') => d.seats.reduce((a, b) => a + b[k], 0)
-  function action(path: string, body: object, msg: string) {
-    if (!confirm(msg)) return
+  async function action(path: string, body: object, msg: string) {
+    if (!(await confirmAction(msg))) return
     run(async () => {
       try {
         await api(path, body)
@@ -97,8 +99,8 @@ export function StaffArea(p: Props) {
                 <button
                   disabled={busy}
                   className="primary"
-                  onClick={() => {
-                    if (confirm('Approve this computer for CG-' + v.student + '?'))
+                  onClick={async () => {
+                    if (await confirmAction('Approve this computer for CG-' + v.student + '?'))
                       run(async () => {
                         await api('device', { id: v.id, status: 'Approved' })
                         await refresh()
@@ -112,8 +114,8 @@ export function StaffArea(p: Props) {
                 <button
                   disabled={busy}
                   className="secondary"
-                  onClick={() => {
-                    if (confirm('Revoke this browser’s exam access?'))
+                  onClick={async () => {
+                    if (await confirmAction('Revoke this browser’s exam access?'))
                       run(async () => {
                         await api('device', { id: v.id, status: 'Revoked' })
                         await refresh()
@@ -481,6 +483,7 @@ export function StaffArea(p: Props) {
   )
 }
 function Bank({ data, run, refresh, busy }: Props) {
+  const confirmAction = useConfirmation()
   const blank = { id: 0, bank: '', prompt: '', choices: ['', '', '', ''], correct: 0 }
   const [q, set] = useState<Question>(blank),
     [bank, filter] = useState('')
@@ -578,8 +581,8 @@ function Bank({ data, run, refresh, busy }: Props) {
                 </button>
                 <button
                   className="link"
-                  onClick={() => {
-                    if (confirm('Remove this question from the bank?'))
+                  onClick={async () => {
+                    if (await confirmAction('Remove this question from the bank?'))
                       run(async () => {
                         await api('remove-question', { id: v.id })
                         set(blank)
@@ -599,6 +602,7 @@ function Bank({ data, run, refresh, busy }: Props) {
 }
 const ist = (date: string) => new Date(Date.parse(date) + 19800000).toISOString().slice(0, 16)
 function Schedule({ data: d, run, busy, refresh }: Props) {
+  const confirmAction = useConfirmation()
   const [draft, edit] = useState<Exam>(),
     [watch, monitor] = useState<number>()
   const admin = d.user.role === 'Admin'
@@ -609,13 +613,14 @@ function Schedule({ data: d, run, busy, refresh }: Props) {
         <form
           className="panel"
           key={draft?.id || 0}
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault()
-            const f = new FormData(e.currentTarget)
-            const publish = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'publish'
-            if (publish && !confirm('Publish this schedule and lock the question paper?')) return
-            const time = (k: string) => new Date(f.get(k) + '+05:30').toISOString()
             const form = e.currentTarget
+            const f = new FormData(form)
+            const publish = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'publish'
+            if (publish && !(await confirmAction('Publish this schedule and lock the question paper?')))
+              return
+            const time = (k: string) => new Date(f.get(k) + '+05:30').toISOString()
             run(async () => {
               await api('schedule', {
                 ...Object.fromEntries(f),
@@ -733,8 +738,8 @@ function Schedule({ data: d, run, busy, refresh }: Props) {
               {admin && e.status === 'Open' && (
                 <button
                   className="secondary"
-                  onClick={() => {
-                    if (confirm('Close now and submit all active attempts?'))
+                  onClick={async () => {
+                    if (await confirmAction('Close now and submit all active attempts?'))
                       run(async () => {
                         await api('close', { id: e.id })
                         await refresh()

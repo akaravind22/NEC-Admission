@@ -1,3 +1,4 @@
+import { useConfirmation } from './ims/Confirmation'
 import { useEffect, useRef, useState } from 'react'
 import { Clock3, Circle, CheckCircle2, Flag, MonitorCheck, ArrowRight } from 'lucide-react'
 import { api, stamp, Details, Events, Badge, type Props, type Question } from './shared'
@@ -12,6 +13,7 @@ type Attempt = {
   title: string
 }
 export function StudentArea(props: Props) {
+  const confirmAction = useConfirmation()
   const { data, page, run, refresh, busy, go } = props
   const s = data.students[0]
   const [edit, setEdit] = useState(false),
@@ -181,10 +183,12 @@ export function StudentArea(props: Props) {
                 <button
                   disabled={!data.computer || data.device !== 'Approved' || e.status !== 'Open' || busy}
                   className="primary"
-                  onClick={() => {
+                  onClick={async () => {
                     if (
                       s.started ||
-                      confirm('Start your only attempt? Your timer will begin immediately.')
+                      (await confirmAction(
+                        'Start your only attempt? Your timer will begin immediately.',
+                      ))
                     )
                       run(async () => {
                         open(
@@ -267,6 +271,7 @@ export function StudentArea(props: Props) {
   )
 }
 function Paper({ attempt: a, finish }: { attempt: Attempt; finish: () => void }) {
+  const confirmAction = useConfirmation()
   const [index, move] = useState(0),
     [answers, set] = useState(a.answers),
     [msg, status] = useState('Ready'),
@@ -407,7 +412,7 @@ function Paper({ attempt: a, finish }: { attempt: Attempt; finish: () => void })
           className="primary actions"
           disabled={!seconds || sending || msg.startsWith('Saving') || pending.current.size > 0}
           onClick={async () => {
-            if (!confirm('Submit ' + count + ' answered questions? This is final.')) return
+            if (!(await confirmAction('Submit ' + count + ' answered questions? This is final.'))) return
             submit(true)
             try {
               await api('attempt', { action: 'submit', exam: a.exam })

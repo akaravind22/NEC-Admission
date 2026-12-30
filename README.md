@@ -2,6 +2,12 @@
 
 One responsive website for B.E. / B.Tech. admissions. React, TypeScript and Vite provide the browser interface. Express on Node.js handles authentication, college operations and the exam clock. MySQL 8 stores data in two linked schemas. All accounts, seats, paper content and applications in the demonstration are fictional.
 
+## IMS interface
+
+The portal uses the supplied NEC IMS UI Kit as its visual reference. The canonical stylesheet and typed icon registry are in `frontend/src/ims/`, with the kit's campus photo and seal in `frontend/public/`. The kit identifies reference commit `bf9ff698782eafa8a447aa449c5dce150c6a59a0` and includes local changes from December 2026.
+
+The portal adapts the kit's default theme to its student, admin, and principal screens. It uses its own sign-in and admission workflows, with native HTML dialogs styled to match the kit. The original CampusGate PDFs document the admission workflow.
+
 ## Project folders
 
 | Folder | Contents | Development URL |

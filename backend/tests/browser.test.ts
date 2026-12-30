@@ -24,7 +24,24 @@ test('browser enquiry through Principal allocation', async () => {
     await p.goto(base)
     return p
   }
-  const click = (p: Page, name: string) => p.getByRole('button', { name, exact: true }).first().click()
+  const confirmedActions = new Set([
+    'Submit enquiry',
+    'Request correction',
+    'Verify application',
+    'Approve computer',
+    'Start exam',
+    'Submit exam',
+    'Confirm allocation',
+  ])
+  const click = async (p: Page, name: string) => {
+    await p.getByRole('button', { name, exact: true }).first().click()
+    if (confirmedActions.has(name)) {
+      await p
+        .getByRole('dialog', { name: 'Confirm action' })
+        .getByRole('button', { name: 'Confirm', exact: true })
+        .click()
+    }
+  }
   const see = (p: Page, text: string) => p.getByText(text, { exact: false }).first().waitFor()
   async function staff(id: string, password: string) {
     const p = await tab()
