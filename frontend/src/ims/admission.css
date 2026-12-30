@@ -517,3 +517,56 @@
     height: 134px;
   }
 }
+
+.ds .admission-share {
+  margin-top: 16px;
+}
+.ds .admission-share .ds-share-bar {
+  height: 18px;
+}
+.ds .admission-share .ds-share-bar > span {
+  min-width: 0;
+}
+.ds .admission-share dl {
+  margin: 0;
+}
+.ds .admission-share dt .link {
+  min-height: 0;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ds .seat-breakdown {
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.ds .seat-breakdown summary {
+  width: fit-content;
+  color: var(--brand-text);
+  cursor: pointer;
+  font-weight: 600;
+}
+.ds .seat-breakdown-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.ds .seat-breakdown-list .secondary {
+  min-height: 32px;
+  padding: 4px 10px;
+}
+
+.ds button.status-inspect {
+  padding: 6px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: transparent;
+}
+.ds button.status-inspect:is(:hover, :focus-visible) {
+  text-decoration-color: currentColor;
+}
+.ds .ds-status svg {
+  flex: none;
+}

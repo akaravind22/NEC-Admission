@@ -130,31 +130,55 @@ export function StaffArea(p: Props) {
         ))}
       </section>
     )
+  function openRecord(id: number) {
+    describe('')
+    select('')
+    fail('')
+    inspect(id)
+  }
   const seats = (
     <section className="panel">
       <div className="row between wrap">
         <h2>Department seats</h2>
         <Badge value={sum('remaining') + ' available'} />
       </div>
-      <p>Available seats out of total capacity</p>
-      <div className="bars">
-        {d.seats.map((v) => (
-          <button
-            title={v.title + ' · View first preferences'}
-            key={v.code}
-            onClick={() => {
-              filter(v.code)
-              if (page !== 'Seat allocation') go('Rank list')
-            }}
-          >
-            <strong>{v.code}</strong>
-            <progress max={v.capacity} value={v.remaining} />
-            <span>
-              {v.remaining} / {v.capacity}
-            </span>
-          </button>
-        ))}
-      </div>
+      <p>
+        {sum('capacity')} seats across {d.seats.length} departments
+      </p>
+      <ShareBar
+        parts={[
+          { label: 'Available', value: sum('remaining'), tone: 'good' },
+          { label: 'Allocated', value: sum('allocated'), tone: 'none' },
+        ]}
+      />
+      <details className="seat-breakdown" open={page === 'Seat allocation' || undefined}>
+        <summary>Department breakdown</summary>
+        <div className="seat-breakdown-list">
+          {d.seats.map((seat) => (
+            <button
+              className="secondary"
+              key={seat.code}
+              aria-label={
+                seat.title +
+                ', ' +
+                seat.remaining +
+                ' of ' +
+                seat.capacity +
+                ' available. View first preferences.'
+              }
+              onClick={() => {
+                filter(seat.code)
+                if (page !== 'Seat allocation') go('Rank list')
+              }}
+            >
+              {seat.code}{' '}
+              <small>
+                {seat.remaining} / {seat.capacity}
+              </small>
+            </button>
+          ))}
+        </div>
+      </details>
     </section>
   )
   if (page === 'Overview') {
@@ -202,24 +226,23 @@ export function StaffArea(p: Props) {
         </div>
         <section className="panel">
           <h2>Application status</h2>
-          <div className="bars">
-            {['Pending', 'Correction', 'Verified'].map((value) => {
-              const count = d.students.filter((x) => x.verification === value).length
-              return (
-                <button
-                  key={value}
-                  onClick={() => {
-                    setStatus(value)
-                    go('Students')
-                  }}
-                >
-                  <strong>{value}</strong>
-                  <progress max={d.students.length || 1} value={count} />
-                  <span>{count}</span>
-                </button>
-              )
-            })}
-          </div>
+          <ShareBar
+            parts={(
+              [
+                ['Verified', 'good'],
+                ['Pending', 'mid'],
+                ['Correction', 'bad'],
+              ] as const
+            ).map(([value, tone]) => ({
+              label: value,
+              tone,
+              value: d.students.filter((student) => student.verification === value).length,
+              onSelect: () => {
+                setStatus(value)
+                go('Students')
+              },
+            }))}
+          />
         </section>
       </div>
     )
@@ -282,14 +305,7 @@ export function StaffArea(p: Props) {
             <thead>
               <tr>
                 {(page === 'Students'
-                  ? [
-                      'Student ID',
-                      'Name',
-                      'Registered email',
-                      'Class 12 cutoff',
-                      'Verification',
-                      'Inspect',
-                    ]
+                  ? ['Student ID', 'Name', 'Registered email', 'Class 12 cutoff', 'Verification']
                   : [
                       'Rank',
                       'Student ID',
@@ -301,7 +317,6 @@ export function StaffArea(p: Props) {
                       'Preference 3',
                       'Preference 4',
                       'Seat Status',
-                      'Inspect',
                     ]
                 ).map((h) => (
                   <th key={h}>{h}</th>
@@ -320,7 +335,11 @@ export function StaffArea(p: Props) {
                       <td>{x.email}</td>
                       <td>{x.cutoff}</td>
                       <td>
-                        <Badge value={x.verification} />
+                        <Badge
+                          value={x.verification}
+                          record={x.number}
+                          onClick={() => openRecord(x.id)}
+                        />
                       </td>
                     </>
                   ) : (
@@ -339,6 +358,8 @@ export function StaffArea(p: Props) {
                       ))}
                       <td>
                         <Badge
+                          record={x.number}
+                          onClick={() => openRecord(x.id)}
                           value={
                             x.department ? 'Allocated · ' + x.department : x.merit ? x.seat : 'Unranked'
                           }
@@ -346,19 +367,6 @@ export function StaffArea(p: Props) {
                       </td>
                     </>
                   )}
-                  <td>
-                    <button
-                      className="soft"
-                      onClick={() => {
-                        describe('')
-                        select('')
-                        fail('')
-                        inspect(x.id)
-                      }}
-                    >
-                      Inspect
-                    </button>
-                  </td>
                 </tr>
               ))}
             </tbody>
@@ -482,6 +490,43 @@ export function StaffArea(p: Props) {
     </div>
   )
 }
+type SharePart = {
+  label: string
+  value: number
+  tone: 'good' | 'mid' | 'bad' | 'none'
+  onSelect?: () => void
+}
+
+function ShareBar({ parts }: { parts: SharePart[] }) {
+  return (
+    <div className="ds-share admission-share">
+      <div className="ds-share-bar" aria-hidden="true">
+        {parts
+          .filter(({ value }) => value > 0)
+          .map(({ label, value, tone }) => (
+            <span key={label} data-tone={tone} style={{ flexGrow: value }} />
+          ))}
+      </div>
+      <dl>
+        {parts.map(({ label, value, tone, onSelect }) => (
+          <div key={label}>
+            <dt data-tone={tone}>
+              {onSelect ? (
+                <button className="link" onClick={onSelect}>
+                  {label}
+                </button>
+              ) : (
+                label
+              )}
+            </dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  )
+}
+
 function Bank({ data, run, refresh, busy }: Props) {
   const confirmAction = useConfirmation()
   const blank = { id: 0, bank: '', prompt: '', choices: ['', '', '', ''], correct: 0 }
@@ -768,7 +813,9 @@ function Schedule({ data: d, run, busy, refresh }: Props) {
                       <tr key={s.id}>
                         <td>{s.number}</td>
                         <td>{s.name}</td>
-                        <td>{status(s)}</td>
+                        <td>
+                          <Badge value={status(s)} />
+                        </td>
                         <td>{s.started ? stamp(s.started) : '—'}</td>
                         <td>{s.submitted ? stamp(s.submitted) : '—'}</td>
                         <td>{s.marks ?? '—'}</td>

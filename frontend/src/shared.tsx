@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { Icon } from './ims/Icon'
 import { X } from 'lucide-react'
 export type Student = {
   id: number
@@ -125,8 +126,43 @@ export function Modal({
     </dialog>
   )
 }
-export function Badge({ value }: { value: string }) {
-  return <span className={'badge ' + value.split(' ')[0]}>{value}</span>
+export function Badge({
+  value,
+  onClick,
+  record,
+}: {
+  value: string
+  onClick?: () => void
+  record?: string
+}) {
+  const status = value.split(' ')[0]
+  const tone = ['Verified', 'Approved', 'Allocated', 'Open', 'Submitted'].includes(status)
+    ? 'success'
+    : ['Pending', 'Waiting', 'Scheduled', 'Correction', 'Started'].includes(status)
+      ? 'pending'
+      : ['Rejected', 'Revoked', 'Failed'].includes(status)
+        ? 'error'
+        : 'neutral'
+  const icon = tone === 'neutral' ? 'info' : tone
+  const className = 'ds-status ds-status-' + tone
+  const content = (
+    <>
+      <Icon name={icon} />
+      {value}
+    </>
+  )
+  return onClick ? (
+    <button
+      type="button"
+      className={className + ' status-inspect'}
+      aria-label={'Inspect ' + record + ' (' + value + ')'}
+      onClick={onClick}
+    >
+      {content}
+    </button>
+  ) : (
+    <span className={className}>{content}</span>
+  )
 }
 export function Details({ s }: { s: Partial<Student> }) {
   const pairs = [
