@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Icon } from './ims/Icon'
 import '@fontsource-variable/archivo'
@@ -33,6 +33,20 @@ function App() {
     [loading, load] = useState(true),
     [menu, toggle] = useState(false),
     [collapsed, setCollapsed] = useState(false)
+  const content = useRef<HTMLElement>(null)
+  const signedIn = Boolean(data)
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const animation = content.current?.animate(
+      [
+        { opacity: 0, transform: 'translateY(6px)' },
+        { opacity: 1, transform: 'translateY(0)' },
+      ],
+      { duration: 180, easing: 'ease-out' },
+    )
+    return () => animation?.cancel()
+  }, [page, signedIn])
+
   function go(next: string) {
     navigate(next)
     toggle(false)
@@ -184,7 +198,7 @@ function App() {
                 </button>
               </div>
             </header>
-            <main id="admission-content">
+            <main id="admission-content" ref={content}>
               <Area key={student ? page : user.role} {...{ page, go, data, refresh, busy, run }} />
             </main>
           </div>
