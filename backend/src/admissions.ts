@@ -14,7 +14,24 @@ const limit = rateLimit({
 })
 const email = z.string().trim().email().max(180).toLowerCase()
 const mark = z.number().int().min(0).max(100)
+const familyColumns = {
+  fatherName: 'father_name',
+  motherName: 'mother_name',
+  guardianName: 'guardian_name',
+  fatherOccupation: 'father_occupation',
+  motherOccupation: 'mother_occupation',
+  annualIncome: 'annual_income',
+  caste: 'caste',
+} as const
+
 const form = z.object({
+  fatherName: line(),
+  motherName: line(),
+  guardianName: line(),
+  fatherOccupation: line(),
+  motherOccupation: line(),
+  annualIncome: z.number().int().min(0).max(999999999),
+  caste: line(),
   email,
   name: line().min(2),
   dob: z
@@ -75,6 +92,15 @@ async function save(c: Conn, f: z.infer<typeof form>, account: number, id?: numb
     )
     await query('INSERT INTO applications(student) VALUES(?)', [id], c)
   }
+  const family = Object.keys(familyColumns) as (keyof typeof familyColumns)[]
+  const assignments = family.map((key) => familyColumns[key] + '=?').join(',')
+  const familyValues = family.map((key) => f[key])
+  await query(
+    'INSERT INTO campusgate_student.family_details SET student=?,' + assignments +
+    ' ON DUPLICATE KEY UPDATE ' + assignments,
+    [id, ...familyValues, ...familyValues],
+    c,
+  )
   for (const [index, dept] of f.preferences.entries())
     await query(
       'INSERT INTO campusgate_student.preferences(student,priority,department) VALUES(?,?,?)',

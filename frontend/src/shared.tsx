@@ -2,6 +2,13 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { Icon } from './ims/Icon'
 import { X } from 'lucide-react'
 export type Student = {
+  fatherName?: string | null
+  motherName?: string | null
+  guardianName?: string | null
+  fatherOccupation?: string | null
+  motherOccupation?: string | null
+  annualIncome?: number | null
+  caste?: string | null
   id: number
   number: string
   name: string
@@ -164,8 +171,22 @@ export function Badge({
     <span className={className}>{content}</span>
   )
 }
+export function familyFacts(s: Partial<Student>): [string, string | null | undefined][] {
+  return [
+    ['Father’s name', s.fatherName],
+    ['Mother’s name', s.motherName],
+    ['Guardian’s name', s.guardianName],
+    ['Father’s occupation', s.fatherOccupation],
+    ['Mother’s occupation', s.motherOccupation],
+    ['Annual family income', s.annualIncome == null ? undefined : new Intl.NumberFormat('en-IN', {
+      style: 'currency', currency: 'INR', maximumFractionDigits: 0,
+    }).format(s.annualIncome)],
+    ['Caste / community', s.caste],
+  ]
+}
+
 export function Details({ s }: { s: Partial<Student> }) {
-  const pairs = [
+  const pairs: [string, string | null | undefined][] = [
     ['Name', s.name],
     ['Registered email', s.email],
     ['Date of birth', s.dob],
@@ -177,6 +198,7 @@ export function Details({ s }: { s: Partial<Student> }) {
     ['Maths / Physics / Chemistry', [s.maths, s.physics, s.chemistry].join(' / ')],
     ['Class 12 cutoff', s.cutoff + ' / 200'],
   ]
+  pairs.push(...familyFacts(s).filter(([, value]) => value != null && value !== ''))
   if (s.number)
     pairs.push(
       ['Student ID', s.number],

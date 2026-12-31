@@ -1,8 +1,9 @@
 import { useConfirmation } from './ims/Confirmation'
 import { useEffect, useRef, useState } from 'react'
 import { Clock3, Circle, CheckCircle2, Flag, MonitorCheck, ArrowRight } from 'lucide-react'
-import { api, stamp, Details, Events, Badge, type Props, type Question } from './shared'
+import { api, stamp, Events, Badge, familyFacts, type Props, type Question, type Student } from './shared'
 import { Enquiry } from './Public'
+import './student-application.css'
 type Answer = { choice: number | null; review: boolean }
 type Attempt = {
   exam: number
@@ -12,6 +13,77 @@ type Attempt = {
   serverTime: string
   title: string
 }
+type ApplicationFact = [label: string, value: string | number | null | undefined]
+
+function ApplicationFacts({ title, facts }: { title: string; facts: ApplicationFact[] }) {
+  return (
+    <section className="student-application-section">
+      <h3>{title}</h3>
+      <dl>
+        {facts.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value ?? 'Not available'}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  )
+}
+
+function ApplicationRecord({ student: s, onEdit }: { student: Student; onEdit?: () => void }) {
+  return (
+    <div className="student-application">
+      <section className="student-application-summary">
+        <div>
+          <p>Application {s.number}</p>
+          <h2>{s.name}</h2>
+          <p>Submitted {stamp(s.created)}</p>
+        </div>
+        <div className="student-application-actions">
+          <Badge value={s.verification} />
+          {onEdit && (
+            <button className="primary" type="button" onClick={onEdit}>
+              {s.verification === 'Correction' ? 'Correct application' : 'Edit application'}
+            </button>
+          )}
+        </div>
+      </section>
+
+      {s.reason && <p className="alert">{s.reason}</p>}
+      {s.note && <p className="student-application-note">{s.note}</p>}
+
+      <div className="student-application-grid">
+        <ApplicationFacts title="Personal information" facts={[
+          ['Registered email', s.email], ['Mobile', s.mobile], ['Date of birth', s.dob],
+          ['City', s.city], ['State', s.state],
+        ]} />
+        <ApplicationFacts title="Family and community" facts={familyFacts(s)} />
+        <ApplicationFacts title="Academic record" facts={[
+          ['School', s.school], ['Board', s.board], ['Passing year', s.passingYear],
+          ['Class 12 cutoff', s.cutoff + ' / 200'],
+          ['Mathematics', s.maths], ['Physics', s.physics], ['Chemistry', s.chemistry],
+        ]} />
+        <section className="student-application-section">
+          <h3>Department preferences</h3>
+          {s.preferences?.length ? (
+            <ol aria-label="Departments in preference order">
+              {s.preferences.map((department, index) => <li key={index}>{department}</li>)}
+            </ol>
+          ) : <p>No preferences submitted.</p>}
+        </section>
+        <ApplicationFacts title="Application status" facts={[
+          ['Verification', s.verification], ['Last review', stamp(s.updated)],
+          ['Entrance exam marks', s.marks == null ? 'Awaiting results' : s.marks + ' / 100'],
+          ['Rank', s.merit ?? 'Awaiting rank'],
+          ['Seat status', s.department || s.seat],
+          ['Seat decision', s.decided ? stamp(s.decided) : 'Awaiting decision'],
+        ]} />
+      </div>
+    </div>
+  )
+}
+
 export function StudentArea(props: Props & { openApplicationEditor?: boolean }) {
   const confirmAction = useConfirmation()
   const { data, page, run, refresh, busy, go } = props
@@ -49,22 +121,7 @@ export function StudentArea(props: Props & { openApplicationEditor?: boolean }) 
           }}
         />
       )
-    return (
-      <div className="panel">
-        <div className="row between">
-          <h2>{s.number}</h2>
-          <div className="row wrap">
-            <Badge value={s.verification} />
-            {canEdit && (
-              <button className="primary" onClick={() => setEdit(true)}>
-                {s.verification === 'Correction' ? 'Correct application' : 'Edit application'}
-              </button>
-            )}
-          </div>
-        </div>
-        <Details s={s} />
-      </div>
-    )
+    return <ApplicationRecord student={s} onEdit={canEdit ? () => setEdit(true) : undefined} />
   }
   if (page === 'Notifications')
     return (

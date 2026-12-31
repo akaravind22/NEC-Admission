@@ -81,7 +81,8 @@ test('browser enquiry through Principal allocation', async () => {
       'Tamil Nadu',
     ]
     const academics = ['Example Higher Secondary', 'State', '2026', '93', '90', '91']
-    for (const values of [details, academics]) {
+    const family = ['Example Father', 'Example Mother', 'Example Guardian', 'Technician', 'Teacher', '250000', 'Example community']
+    for (const values of [details, family, academics]) {
       for (const [i, v] of values.entries()) await s.locator('form input').nth(i).fill(v)
       await click(s, 'Continue')
     }
@@ -103,6 +104,8 @@ test('browser enquiry through Principal allocation', async () => {
     await click(s, 'Refresh')
     await click(s, 'My application')
     await click(s, 'Correct application')
+    await click(s, 'Continue')
+    assert.equal(await s.getByLabel('Father’s name').inputValue(), 'Example Father')
     await click(s, 'Continue')
     await s.locator('input').first().fill('New Example Higher Secondary')
     await click(s, 'Continue')

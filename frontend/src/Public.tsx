@@ -217,7 +217,16 @@ export function SignIn({ run, busy, refresh }: PublicProps) {
     </div>
   )
 }
-const steps = ['Personal', 'Academics', 'Preferences', 'Review']
+const steps = ['Personal', 'Family', 'Academics', 'Preferences', 'Review']
+const familyFields = [
+  ['fatherName', 'Father’s name'],
+  ['motherName', 'Mother’s name'],
+  ['guardianName', 'Guardian’s name'],
+  ['fatherOccupation', 'Father’s occupation'],
+  ['motherOccupation', 'Mother’s occupation'],
+  ['annualIncome', 'Annual family income (₹)', 'number'],
+  ['caste', 'Caste / community'],
+]
 const fields = [
   ['name', 'Full name'],
   ['dob', 'Date of birth', 'date'],
@@ -242,11 +251,12 @@ export function Enquiry({
   const confirmAction = useConfirmation()
   const [step, next] = useState(0),
     [values, set] = useState<Record<string, string | number>>(() =>
-      Object.fromEntries(fields.map(([k]) => [k, (s?.[k as keyof Student] ?? '') as string | number])),
+      Object.fromEntries([...fields, ...familyFields].map(([k]) => [k, (s?.[k as keyof Student] ?? '') as string | number])),
     ),
     [prefs, choose] = useState(s?.preferences || ['', '', '', ''])
   const cutoff = Number(values.maths) + (Number(values.physics) + Number(values.chemistry)) / 2
-  const data = { ...values, cutoff, preferences: prefs }
+  const annualIncome = values.annualIncome === '' ? null : Number(values.annualIncome)
+  const data = { ...values, annualIncome, cutoff, preferences: prefs }
   return (
     <section className="panel enquiry">
       <div className="row between">
@@ -254,7 +264,7 @@ export function Enquiry({
           <ArrowLeft size={16} />
           {s ? 'Cancel' : 'Sign in'}
         </button>
-        <strong>Step {step + 1} of 4</strong>
+        <strong>Step {step + 1} of {steps.length}</strong>
       </div>
       <h2>
         {s
@@ -263,7 +273,7 @@ export function Enquiry({
             : 'Edit application'
           : 'Student enquiry form'}
       </h2>
-      {s && <p className="alert">{s.reason}</p>}
+      {s?.reason && <p className="alert">{s.reason}</p>}
       <div className="steps">
         {steps.map((t, i) => (
           <button
@@ -280,21 +290,22 @@ export function Enquiry({
       <form
         onSubmit={async (e) => {
           e.preventDefault()
-          if (step < 3) return next(step + 1)
+          if (step < 4) return next(step + 1)
           if (await confirmAction('Submit this application for verification?'))
             run(async () => done(await api(s ? 'correction' : 'enquiry', data)))
         }}
       >
-        {step < 2 && (
+        {step < 3 && (
           <>
-            <h3>{step ? 'Class 12 details' : 'Personal details'}</h3>
+            <h3>{['Personal details', 'Family and community', 'Class 12 details'][step]}</h3>
             <div className="grid">
-              {fields.slice(step * 6, step * 6 + 6).map(([k, title, type]) => (
+              {(step === 1 ? familyFields : step === 0 ? fields.slice(0, 6) : fields.slice(6)).map(([k, title, type]) => (
                 <label key={k}>
                   {title}
-                  {type === 'number' && k !== 'passingYear' ? ' / 100' : ''}
+                  {type === 'number' && step === 2 && k !== 'passingYear' ? ' / 100' : ''}
                   <input
                     required
+                    maxLength={step === 1 && type !== 'number' ? 100 : undefined}
                     type={type || 'text'}
                     minLength={k === 'name' ? 2 : 1}
                     disabled={!!s && k === 'email'}
@@ -304,9 +315,9 @@ export function Enquiry({
                         ? new Date().toISOString().slice(0, 10)
                         : k === 'passingYear'
                           ? new Date().getFullYear() + 1
-                          : 100
+                          : k === 'annualIncome' ? 999999999 : 100
                     }
-                    pattern={k === 'mobile' ? '[0-9]{10}' : undefined}
+                    pattern={k === 'mobile' ? '[0-9]{10}' : step === 1 && type !== 'number' ? '.*\\S.*' : undefined}
                     title={k === 'mobile' ? 'Enter 10 digits' : title}
                     value={values[k]}
                     onChange={(e) =>
@@ -322,14 +333,14 @@ export function Enquiry({
                 </label>
               ))}
             </div>
-            {step === 1 && (
+            {step === 2 && (
               <p className="info">
                 Maths + (Physics + Chemistry) / 2 <b> = {cutoff} / 200</b>
               </p>
             )}
           </>
         )}
-        {step === 2 && (
+        {step === 3 && (
           <>
             <h3>Choose four departments</h3>
             <p>Start with your first choice. Each department can appear once.</p>
@@ -355,7 +366,7 @@ export function Enquiry({
             <p>AIDS stands for Artificial Intelligence and Data Science.</p>
           </>
         )}
-        {step === 3 && <Details s={data} />}
+        {step === 4 && <Details s={data} />}
         <div className="row between actions">
           {step > 0 ? (
             <button type="button" className="secondary" onClick={() => next(step - 1)}>
@@ -365,12 +376,12 @@ export function Enquiry({
             <span />
           )}
           <button className="primary" disabled={busy}>
-            {step === 3 ? <Check size={17} /> : null}
-            {step === 3
+            {step === 4 ? <Check size={17} /> : null}
+            {step === 4
               ? s?.verification === 'Pending'
                 ? 'Save changes'
                 : 'Submit enquiry'
-              : step === 2
+              : step === 3
                 ? 'Review enquiry'
                 : 'Continue'}
           </button>

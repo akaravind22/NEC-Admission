@@ -23,6 +23,13 @@ CREATE TABLE IF NOT EXISTS students (
  created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
  FOREIGN KEY(account) REFERENCES campusgate_college.accounts(id), INDEX(cutoff), INDEX(created)
 ) ENGINE=InnoDB AUTO_INCREMENT=1001;
+CREATE TABLE IF NOT EXISTS family_details (
+ student INT PRIMARY KEY,
+ father_name VARCHAR(100), mother_name VARCHAR(100), guardian_name VARCHAR(100),
+ father_occupation VARCHAR(100), mother_occupation VARCHAR(100),
+ annual_income INT UNSIGNED, caste VARCHAR(100),
+ FOREIGN KEY(student) REFERENCES students(id) ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS preferences (
  student INT NOT NULL, name VARCHAR(100) NOT NULL DEFAULT '', priority TINYINT UNSIGNED NOT NULL CHECK(priority BETWEEN 1 AND 4), department VARCHAR(6) NOT NULL,
  PRIMARY KEY(student,priority), UNIQUE(student,department),
@@ -93,9 +100,13 @@ CREATE OR REPLACE VIEW roster AS
  SELECT s.id,CONCAT('CG-',s.id) AS number,a.display_name AS name,a.email,DATE_FORMAT(s.dob,'%Y-%m-%d') AS dob,
  s.mobile,s.city,s.state,s.school,s.board,s.passing_year AS passingYear,s.maths,s.physics,s.chemistry,s.cutoff,s.created,
  x.verification,x.reason,x.updated,p.choices AS preferences,t.exam,t.started,t.deadline,t.submitted,t.marks,t.merit,
- d.department,d.note,d.decided,CASE WHEN d.department IS NOT NULL THEN 'Allocated' WHEN d.student IS NOT NULL THEN 'Waiting' ELSE 'Pending' END AS seat
+ d.department,d.note,d.decided,CASE WHEN d.department IS NOT NULL THEN 'Allocated' WHEN d.student IS NOT NULL THEN 'Waiting' ELSE 'Pending' END AS seat,
+ f.father_name AS fatherName,f.mother_name AS motherName,f.guardian_name AS guardianName,
+ f.father_occupation AS fatherOccupation,f.mother_occupation AS motherOccupation,
+ f.annual_income AS annualIncome,f.caste
  FROM campusgate_student.students s JOIN accounts a ON a.id=s.account JOIN applications x ON x.student=s.id
  JOIN (SELECT student,GROUP_CONCAT(department ORDER BY priority) AS choices FROM campusgate_student.preferences GROUP BY student) p ON p.student=s.id
+ LEFT JOIN campusgate_student.family_details f ON f.student=s.id
  LEFT JOIN attempts t ON t.student=s.id LEFT JOIN decisions d ON d.student=s.id;
 CREATE TABLE IF NOT EXISTS recovery (
  account INT PRIMARY KEY, digest CHAR(64) NOT NULL,

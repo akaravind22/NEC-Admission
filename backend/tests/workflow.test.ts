@@ -46,6 +46,13 @@ const form = {
   name: 'Maya Test',
   email: 'maya@example.com',
   mobile: '9000001000',
+  fatherName: 'Example Parent',
+  motherName: 'Example Mother',
+  guardianName: 'Example Guardian',
+  fatherOccupation: 'Technician',
+  motherOccupation: 'Teacher',
+  annualIncome: 250000,
+  caste: 'Example community',
   city: 'Madurai',
   state: 'Tamil Nadu',
   dob: '2008-01-01',
@@ -77,6 +84,10 @@ test('role checks, private reports, shared ranks and unranked nonparticipants', 
 test('enquiry, simulated mail, replacement, correction and verification', async () => {
   await student('enquiry', { ...form, maths: 101 }, 400)
   await student('enquiry', { ...form, preferences: ['IT', 'IT', 'IT', 'IT'] }, 400)
+  await student('enquiry', { ...form, annualIncome: -1 }, 400)
+  for (const key of ['fatherName', 'motherName', 'guardianName', 'fatherOccupation', 'motherOccupation', 'annualIncome', 'caste']) {
+    await student('enquiry', { ...form, [key]: undefined }, 400)
+  }
   const mail = await student('enquiry', form)
   assert.match(mail.loginNumber, /^\d{8}$/)
   id = Number(mail.reference.slice(3))
@@ -93,8 +104,14 @@ test('enquiry, simulated mail, replacement, correction and verification', async 
   const d = await student('dashboard')
   assert.equal(d.students.length, 1)
   assert.equal(d.students[0].cutoff, 180.5)
+  assert.equal(d.students[0].fatherName, form.fatherName)
+  assert.equal(d.students[0].annualIncome, form.annualIncome)
+  assert.equal(d.students[0].caste, form.caste)
   assert.deepEqual(d.schedule, [])
-  await student('correction', { ...form, school: 'Updated school' })
+  await student('correction', { ...form, school: 'Updated school', annualIncome: 0, caste: 'Updated community' })
+  const updated = (await student('dashboard')).students[0]
+  assert.equal(updated.annualIncome, 0)
+  assert.equal(updated.caste, 'Updated community')
   assert.equal((await student('dashboard')).students[0].school, 'Updated school')
   await admin('verify', { id, status: 'Correction', reason: 'Please check Maths' })
   await student('correction', { ...form, maths: 95 })
