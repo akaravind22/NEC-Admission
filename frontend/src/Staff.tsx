@@ -143,45 +143,35 @@ export function StaffArea(p: Props) {
     <section className="panel">
       <div className="row between wrap">
         <h2>Department seats</h2>
-        <Badge value={sum('remaining') + ' available'} />
+        <span className="badge">{sum('remaining')} available</span>
       </div>
-      <p>
-        {sum('capacity')} seats across {d.seats.length} departments
-      </p>
-      <ShareBar
-        parts={[
-          { label: 'Available', value: sum('remaining'), tone: 'good' },
-          { label: 'Allocated', value: sum('allocated'), tone: 'none' },
-        ]}
-      />
-      <details className="seat-breakdown" open={page === 'Seat allocation' || undefined}>
-        <summary>Department breakdown</summary>
-        <div className="seat-breakdown-list">
-          {d.seats.map((seat) => (
-            <button
-              className="secondary"
-              key={seat.code}
-              aria-label={
-                seat.title +
-                ', ' +
-                seat.remaining +
-                ' of ' +
-                seat.capacity +
-                ' available. View first preferences.'
-              }
-              onClick={() => {
-                filter(seat.code)
-                if (page !== 'Seat allocation') go('Rank list')
-              }}
-            >
-              {seat.code}{' '}
-              <small>
-                {seat.remaining} / {seat.capacity}
-              </small>
-            </button>
-          ))}
-        </div>
-      </details>
+      <p>Available seats out of total capacity</p>
+      <div className="bars">
+        {d.seats.map((seat) => (
+          <button
+            type="button"
+            key={seat.code}
+            aria-label={
+              seat.title +
+              ', ' +
+              seat.remaining +
+              ' of ' +
+              seat.capacity +
+              ' available. View first preferences.'
+            }
+            onClick={() => {
+              filter(seat.code)
+              if (page !== 'Seat allocation') go('Rank list')
+            }}
+          >
+            <strong>{seat.code}</strong>
+            <progress aria-hidden="true" max={seat.capacity || 1} value={seat.remaining} />
+            <span>
+              {seat.remaining} / {seat.capacity}
+            </span>
+          </button>
+        ))}
+      </div>
     </section>
   )
   if (page === 'Overview') {

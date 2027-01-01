@@ -536,28 +536,6 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.ds .seat-breakdown {
-  margin-top: 18px;
-  border-top: 1px solid var(--line);
-  padding-top: 12px;
-}
-.ds .seat-breakdown summary {
-  width: fit-content;
-  color: var(--brand-text);
-  cursor: pointer;
-  font-weight: 600;
-}
-.ds .seat-breakdown-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
-.ds .seat-breakdown-list .secondary {
-  min-height: 32px;
-  padding: 4px 10px;
-}
-
 .ds .student-record-row {
   cursor: pointer;
 }
