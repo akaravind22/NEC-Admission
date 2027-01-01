@@ -186,7 +186,7 @@ export function Details({ s }: { s: Partial<Student> }) {
     ['Maths / Physics / Chemistry', [s.maths, s.physics, s.chemistry].join(' / ')],
     ['Class 12 cutoff', s.cutoff + ' / 200'],
   ]
-  pairs.push(...familyFacts(s).filter(([, value]) => value != null && value !== ''))
+  if (!s.number) pairs.push(...familyFacts(s).filter(([, value]) => value != null && value !== ''))
   if (s.number)
     pairs.push(
       ['Student ID', s.number],
@@ -208,6 +208,19 @@ export function Details({ s }: { s: Partial<Student> }) {
           </div>
         ))}
       </dl>
+      {s.number && (
+        <section className="line" aria-label="Family details">
+          <h3>Family details</h3>
+          <dl>
+            {familyFacts(s).map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value || '-'}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
       <div className="row wrap">
         {s.preferences?.map((p, i) => (
           <Badge key={i} value={i + 1 + ' · ' + p} />

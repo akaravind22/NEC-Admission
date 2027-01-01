@@ -558,3 +558,75 @@
 .ds .seat-actions .ds-status-error {
   color: var(--danger);
 }
+
+.ds .staff-summary > button {
+  --summary-accent: var(--brand);
+  background: color-mix(in srgb, var(--summary-accent) 9%, var(--sheet));
+  border: 1px solid color-mix(in srgb, var(--summary-accent) 24%, var(--sheet));
+  border-top: 3px solid var(--summary-accent);
+}
+.ds .staff-summary > button[data-tone='success'] {
+  --summary-accent: var(--success);
+}
+.ds .staff-summary > button[data-tone='graph'] {
+  --summary-accent: var(--graph);
+}
+.ds .staff-summary > button[data-tone='warm'] {
+  --summary-accent: var(--warning);
+}
+.ds .staff-summary > button:hover {
+  background: color-mix(in srgb, var(--summary-accent) 15%, var(--sheet));
+}
+
+.ds .activity-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-block: 16px;
+}
+.ds .activity-filters label {
+  margin: 0;
+}
+.ds .activity-filters label:first-child {
+  flex: 1 1 240px;
+}
+.ds .activity-filters label:nth-child(2) {
+  flex: 0 1 175px;
+}
+.ds .activity-day h3 {
+  margin: 20px 0 0;
+  padding: 8px 12px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.ds .activity-day ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ds .activity-day li {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.ds .activity-day time {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.ds .activity-day strong {
+  display: block;
+  margin-top: 4px;
+}
+.ds .activity-day small {
+  margin-top: 2px;
+}
+@media (max-width: 540px) {
+  .ds .activity-day li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}

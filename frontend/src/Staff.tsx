@@ -1,3 +1,4 @@
+import { ActivityHistory } from './ActivityHistory'
 import { Icon } from './ims/Icon'
 import { useConfirmation } from './ims/Confirmation'
 import { useEffect, useState } from 'react'
@@ -69,13 +70,7 @@ export function StaffArea(p: Props) {
       }
     })
   }
-  if (page === 'Activity')
-    return (
-      <section className="panel">
-        <h2>Admission history</h2>
-        <Events items={d.activity} />
-      </section>
-    )
+  if (page === 'Activity') return <ActivityHistory events={d.activity} />
   if (page === 'Question banks') return <Bank {...p} />
   if (page === 'Examinations') return <Schedule {...p} />
   if (page === 'Computers')
@@ -176,10 +171,17 @@ export function StaffArea(p: Props) {
   )
   if (page === 'Overview') {
     const stats = [
-      { label: 'Enquiries', value: d.students.length, icon: Users, to: 'Students' },
-      { label: 'Verified', value: verified.length, icon: ClipboardCheck, to: 'Students' },
-      { label: 'Ranked', value: ranked.length, icon: GraduationCap, to: 'Rank list' },
+      { tone: 'brand', label: 'Enquiries', value: d.students.length, icon: Users, to: 'Students' },
       {
+        tone: 'success',
+        label: 'Verified',
+        value: verified.length,
+        icon: ClipboardCheck,
+        to: 'Students',
+      },
+      { tone: 'graph', label: 'Ranked', value: ranked.length, icon: GraduationCap, to: 'Rank list' },
+      {
+        tone: 'warm',
         label: 'Seats allocated',
         value: sum('allocated'),
         icon: Armchair,
@@ -188,10 +190,11 @@ export function StaffArea(p: Props) {
     ]
     return (
       <div className="stack">
-        <div className="stats">
+        <div className="stats staff-summary">
           {stats.map((v) => (
             <button
               key={v.label}
+              data-tone={v.tone}
               onClick={() => {
                 if (v.label === 'Verified') setStatus('Verified')
                 if (v.label === 'Seats allocated') setStatus('Allocated')
