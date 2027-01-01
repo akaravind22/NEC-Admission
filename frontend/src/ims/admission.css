@@ -558,15 +558,25 @@
   padding: 4px 10px;
 }
 
-.ds button.status-inspect {
-  padding: 6px 0;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-color: transparent;
+.ds .student-record-row {
+  cursor: pointer;
 }
-.ds button.status-inspect:is(:hover, :focus-visible) {
-  text-decoration-color: currentColor;
+.ds .student-record-name {
+  font-weight: 700;
+}
+.ds .student-record-name:is(:hover, :focus-visible) {
+  text-decoration: underline;
 }
 .ds .ds-status svg {
   flex: none;
+}
+
+.ds .seat-actions {
+  gap: 4px;
+}
+.ds .seat-actions .ds-status-success {
+  color: var(--success);
+}
+.ds .seat-actions .ds-status-error {
+  color: var(--danger);
 }

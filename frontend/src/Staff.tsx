@@ -1,3 +1,4 @@
+import { Icon } from './ims/Icon'
 import { useConfirmation } from './ims/Confirmation'
 import { useEffect, useState } from 'react'
 import {
@@ -26,6 +27,7 @@ export function StaffArea(p: Props) {
   const confirmAction = useConfirmation()
   const { data: d, page, go, busy, run, refresh } = p
   const principal = d.user.role === 'Principal'
+  const showSeatActions = principal && (page === 'Seat allocation' || page === 'Waiting list')
   const [search, find] = useState(''),
     [dept, filter] = useState(''),
     [status, setStatus] = useState(''),
@@ -62,6 +64,7 @@ export function StaffArea(p: Props) {
         await refresh()
         inspect(0)
       } catch (e) {
+        if (!id) throw e
         fail((e as Error).message)
       }
     })
@@ -317,6 +320,7 @@ export function StaffArea(p: Props) {
                       'Preference 3',
                       'Preference 4',
                       'Seat Status',
+                      ...(showSeatActions ? ['Seat confirmation'] : []),
                     ]
                 ).map((h) => (
                   <th key={h}>{h}</th>
@@ -325,21 +329,31 @@ export function StaffArea(p: Props) {
             </thead>
             <tbody>
               {visible.map((x) => (
-                <tr key={x.id}>
+                <tr
+                  key={x.id}
+                  className="student-record-row"
+                  onClick={(event) => {
+                    if (event.target instanceof Element && event.target.closest('button, a')) return
+                    openRecord(x.id)
+                  }}
+                >
                   {page === 'Students' ? (
                     <>
                       <td>{x.number}</td>
                       <td>
-                        <b>{x.name}</b>
+                        <button
+                          type="button"
+                          className="student-record-name"
+                          aria-label={'Inspect ' + x.number + ' ' + x.name}
+                          onClick={() => openRecord(x.id)}
+                        >
+                          {x.name}
+                        </button>
                       </td>
                       <td>{x.email}</td>
                       <td>{x.cutoff}</td>
                       <td>
-                        <Badge
-                          value={x.verification}
-                          record={x.number}
-                          onClick={() => openRecord(x.id)}
-                        />
+                        <Badge value={x.verification} />
                       </td>
                     </>
                   ) : (
@@ -349,7 +363,14 @@ export function StaffArea(p: Props) {
                       </td>
                       <td>{x.number}</td>
                       <td>
-                        <b>{x.name}</b>
+                        <button
+                          type="button"
+                          className="student-record-name"
+                          aria-label={'Inspect ' + x.number + ' ' + x.name}
+                          onClick={() => openRecord(x.id)}
+                        >
+                          {x.name}
+                        </button>
                       </td>
                       <td>{x.marks ?? '—'}</td>
                       <td>{x.cutoff}</td>
@@ -358,14 +379,26 @@ export function StaffArea(p: Props) {
                       ))}
                       <td>
                         <Badge
-                          record={x.number}
-                          onClick={() => openRecord(x.id)}
                           value={
                             x.department ? 'Allocated · ' + x.department : x.merit ? x.seat : 'Unranked'
                           }
                         />
                       </td>
                     </>
+                  )}
+                  {showSeatActions && (
+                    <SeatActions
+                      student={x}
+                      busy={busy}
+                      onConfirm={() => openRecord(x.id)}
+                      onWait={() =>
+                        action(
+                          'decision',
+                          { id: x.id, department: null, note: '' },
+                          'Add ' + x.name + ' to the waiting list?',
+                        )
+                      }
+                    />
                   )}
                 </tr>
               ))}
@@ -490,6 +523,52 @@ export function StaffArea(p: Props) {
     </div>
   )
 }
+function SeatActions({
+  student,
+  busy,
+  onConfirm,
+  onWait,
+}: {
+  student: Student
+  busy: boolean
+  onConfirm: () => void
+  onWait: () => void
+}) {
+  if (student.department) return <td />
+
+  const eligible = student.verification === 'Verified' && student.merit != null
+  const reason = eligible ? '' : 'Student must be verified and ranked'
+  return (
+    <td>
+      <div className="row seat-actions">
+        <button
+          type="button"
+          className="icon ds-status-success"
+          disabled={busy || !eligible}
+          aria-label={'Confirm seat for ' + student.number}
+          title={reason || 'Choose a department and confirm seat'}
+          onClick={onConfirm}
+        >
+          <Icon name="check" size={20} />
+        </button>
+        <button
+          type="button"
+          className="icon ds-status-error"
+          disabled={busy || !eligible || student.seat === 'Waiting'}
+          aria-label={'Add ' + student.number + ' to waiting list'}
+          title={
+            reason ||
+            (student.seat === 'Waiting' ? 'Already on the waiting list' : 'Add to waiting list')
+          }
+          onClick={onWait}
+        >
+          <Icon name="close" size={20} />
+        </button>
+      </div>
+    </td>
+  )
+}
+
 type SharePart = {
   label: string
   value: number

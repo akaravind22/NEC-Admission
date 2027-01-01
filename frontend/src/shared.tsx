@@ -133,15 +133,7 @@ export function Modal({
     </dialog>
   )
 }
-export function Badge({
-  value,
-  onClick,
-  record,
-}: {
-  value: string
-  onClick?: () => void
-  record?: string
-}) {
+export function Badge({ value }: { value: string }) {
   const status = value.split(' ')[0]
   const tone = ['Verified', 'Approved', 'Allocated', 'Open', 'Submitted'].includes(status)
     ? 'success'
@@ -158,18 +150,7 @@ export function Badge({
       {value}
     </>
   )
-  return onClick ? (
-    <button
-      type="button"
-      className={className + ' status-inspect'}
-      aria-label={'Inspect ' + record + ' (' + value + ')'}
-      onClick={onClick}
-    >
-      {content}
-    </button>
-  ) : (
-    <span className={className}>{content}</span>
-  )
+  return <span className={className}>{content}</span>
 }
 export function familyFacts(s: Partial<Student>): [string, string | null | undefined][] {
   return [
@@ -178,9 +159,16 @@ export function familyFacts(s: Partial<Student>): [string, string | null | undef
     ['Guardian’s name', s.guardianName],
     ['Father’s occupation', s.fatherOccupation],
     ['Mother’s occupation', s.motherOccupation],
-    ['Annual family income', s.annualIncome == null ? undefined : new Intl.NumberFormat('en-IN', {
-      style: 'currency', currency: 'INR', maximumFractionDigits: 0,
-    }).format(s.annualIncome)],
+    [
+      'Annual family income',
+      s.annualIncome == null
+        ? undefined
+        : new Intl.NumberFormat('en-IN', {
+            style: 'currency',
+            currency: 'INR',
+            maximumFractionDigits: 0,
+          }).format(s.annualIncome),
+    ],
     ['Caste', s.caste],
   ]
 }

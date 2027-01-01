@@ -218,6 +218,8 @@ export function SignIn({ run, busy, refresh }: PublicProps) {
   )
 }
 const steps = ['Personal', 'Family', 'Academics', 'Preferences', 'Review']
+const markPattern = '[0-9]{2}|100'
+const validMark = new RegExp('^(?:' + markPattern + ')$')
 const examBoards = ['State Board', 'CBSE', 'ICSE', 'JKBOSE']
 const familyFields = [
   ['fatherName', 'Father’s name'],
@@ -264,6 +266,9 @@ export function Enquiry({
       ),
     ),
     [prefs, choose] = useState(s?.preferences || ['', '', '', ''])
+  const allMarksValid = ['maths', 'physics', 'chemistry'].every((field) =>
+    validMark.test(String(values[field])),
+  )
   const cutoff = Number(values.maths) + (Number(values.physics) + Number(values.chemistry)) / 2
   const currentYear = Number(
     new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date()),
@@ -315,6 +320,7 @@ export function Enquiry({
       <form
         onSubmit={async (e) => {
           e.preventDefault()
+          if (step >= 2 && !allMarksValid) return next(2)
           if (step < 4) return next(step + 1)
           if (await confirmAction('Submit this application for verification?'))
             run(async () => done(await api(s ? 'correction' : 'enquiry', data)))
@@ -356,17 +362,27 @@ export function Enquiry({
                         ))}
                       </select>
                     ) : step === 2 && type === 'number' ? (
-                      <input
-                        required
-                        inputMode="numeric"
-                        maxLength={3}
-                        pattern="[0-9]{2}|100"
-                        title="Enter 00 to 100 using two or three digits"
-                        value={values[k]}
-                        onChange={(e) =>
-                          set({ ...values, [k]: e.target.value.replace(/[^0-9]/g, '').slice(0, 3) })
-                        }
-                      />
+                      <>
+                        <input
+                          required
+                          inputMode="numeric"
+                          pattern={markPattern}
+                          title="Enter a mark from 00 to 100"
+                          aria-invalid={values[k] !== '' && !validMark.test(String(values[k]))}
+                          aria-describedby={
+                            values[k] !== '' && !validMark.test(String(values[k]))
+                              ? k + '-mark-error'
+                              : undefined
+                          }
+                          value={values[k]}
+                          onChange={(e) => set({ ...values, [k]: e.target.value })}
+                        />
+                        {values[k] !== '' && !validMark.test(String(values[k])) && (
+                          <span id={k + '-mark-error'} className="ds-status ds-status-error">
+                            Enter a mark from 00 to 100.
+                          </span>
+                        )}
+                      </>
                     ) : (
                       <input
                         required={k !== 'guardianName'}
@@ -410,7 +426,7 @@ export function Enquiry({
             </div>
             {step === 2 && (
               <p className="info">
-                Maths + (Physics + Chemistry) / 2 <b> = {cutoff} / 200</b>
+                Maths + (Physics + Chemistry) / 2 <b> = {allMarksValid ? cutoff + ' / 200' : '-'}</b>
               </p>
             )}
           </>
