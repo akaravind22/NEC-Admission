@@ -181,7 +181,7 @@ export function familyFacts(s: Partial<Student>): [string, string | null | undef
     ['Annual family income', s.annualIncome == null ? undefined : new Intl.NumberFormat('en-IN', {
       style: 'currency', currency: 'INR', maximumFractionDigits: 0,
     }).format(s.annualIncome)],
-    ['Caste / community', s.caste],
+    ['Caste', s.caste],
   ]
 }
 

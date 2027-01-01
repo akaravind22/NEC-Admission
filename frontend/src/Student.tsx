@@ -23,7 +23,7 @@ function ApplicationFacts({ title, facts }: { title: string; facts: ApplicationF
         {facts.map(([label, value]) => (
           <div key={label}>
             <dt>{label}</dt>
-            <dd>{value ?? 'Not available'}</dd>
+            <dd>{value == null || value === '' ? '-' : value}</dd>
           </div>
         ))}
       </dl>
@@ -58,7 +58,7 @@ function ApplicationRecord({ student: s, onEdit }: { student: Student; onEdit?: 
           ['Registered email', s.email], ['Mobile', s.mobile], ['Date of birth', s.dob],
           ['City', s.city], ['State', s.state],
         ]} />
-        <ApplicationFacts title="Family and community" facts={familyFacts(s)} />
+        <ApplicationFacts title="Family details" facts={familyFacts(s)} />
         <ApplicationFacts title="Academic record" facts={[
           ['School', s.school], ['Board', s.board], ['Passing year', s.passingYear],
           ['Class 12 cutoff', s.cutoff + ' / 200'],

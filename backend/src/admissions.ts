@@ -27,7 +27,12 @@ const familyColumns = {
 const form = z.object({
   fatherName: line(),
   motherName: line(),
-  guardianName: line(),
+  guardianName: z
+    .string()
+    .trim()
+    .max(100)
+    .nullish()
+    .transform((value) => value || null),
   fatherOccupation: line(),
   motherOccupation: line(),
   annualIncome: z.number().int().min(0).max(999999999),
@@ -42,12 +47,16 @@ const form = z.object({
   city: line(),
   state: line(),
   school: line(150),
-  board: line(),
+  board: z.enum(['State Board', 'CBSE', 'ICSE', 'JKBOSE']),
   passingYear: z
     .number()
     .int()
-    .min(1950)
-    .max(new Date().getFullYear() + 1),
+    .refine((year) => {
+      const currentYear = Number(
+        new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date()),
+      )
+      return year >= currentYear - 3 && year <= currentYear
+    }, 'Choose the current year or one of the previous three years'),
   maths: mark,
   physics: mark,
   chemistry: mark,
@@ -96,8 +105,10 @@ async function save(c: Conn, f: z.infer<typeof form>, account: number, id?: numb
   const assignments = family.map((key) => familyColumns[key] + '=?').join(',')
   const familyValues = family.map((key) => f[key])
   await query(
-    'INSERT INTO campusgate_student.family_details SET student=?,' + assignments +
-    ' ON DUPLICATE KEY UPDATE ' + assignments,
+    'INSERT INTO campusgate_student.family_details SET student=?,' +
+      assignments +
+      ' ON DUPLICATE KEY UPDATE ' +
+      assignments,
     [id, ...familyValues, ...familyValues],
     c,
   )

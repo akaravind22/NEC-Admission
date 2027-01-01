@@ -218,14 +218,15 @@ export function SignIn({ run, busy, refresh }: PublicProps) {
   )
 }
 const steps = ['Personal', 'Family', 'Academics', 'Preferences', 'Review']
+const examBoards = ['State Board', 'CBSE', 'ICSE', 'JKBOSE']
 const familyFields = [
   ['fatherName', 'Father’s name'],
   ['motherName', 'Mother’s name'],
-  ['guardianName', 'Guardian’s name'],
+  ['guardianName', 'Guardian’s name (optional)'],
   ['fatherOccupation', 'Father’s occupation'],
   ['motherOccupation', 'Mother’s occupation'],
   ['annualIncome', 'Annual family income (₹)', 'number'],
-  ['caste', 'Caste / community'],
+  ['caste', 'Caste'],
 ]
 const fields = [
   ['name', 'Full name'],
@@ -251,12 +252,34 @@ export function Enquiry({
   const confirmAction = useConfirmation()
   const [step, next] = useState(0),
     [values, set] = useState<Record<string, string | number>>(() =>
-      Object.fromEntries([...fields, ...familyFields].map(([k]) => [k, (s?.[k as keyof Student] ?? '') as string | number])),
+      Object.fromEntries(
+        [...fields, ...familyFields].map(([k]) => [
+          k,
+          k === 'maths' || k === 'physics' || k === 'chemistry'
+            ? s?.[k] == null
+              ? ''
+              : String(s[k]).padStart(2, '0')
+            : ((s?.[k as keyof Student] ?? '') as string | number),
+        ]),
+      ),
     ),
     [prefs, choose] = useState(s?.preferences || ['', '', '', ''])
   const cutoff = Number(values.maths) + (Number(values.physics) + Number(values.chemistry)) / 2
+  const currentYear = Number(
+    new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date()),
+  )
+  const passingYears = Array.from({ length: 4 }, (_, offset) => currentYear - offset)
   const annualIncome = values.annualIncome === '' ? null : Number(values.annualIncome)
-  const data = { ...values, annualIncome, cutoff, preferences: prefs }
+  const data = {
+    ...values,
+    annualIncome,
+    cutoff,
+    preferences: prefs,
+    passingYear: Number(values.passingYear),
+    maths: Number(values.maths),
+    physics: Number(values.physics),
+    chemistry: Number(values.chemistry),
+  }
   return (
     <section className="panel enquiry">
       <div className="row between">
@@ -264,7 +287,9 @@ export function Enquiry({
           <ArrowLeft size={16} />
           {s ? 'Cancel' : 'Sign in'}
         </button>
-        <strong>Step {step + 1} of {steps.length}</strong>
+        <strong>
+          Step {step + 1} of {steps.length}
+        </strong>
       </div>
       <h2>
         {s
@@ -297,41 +322,91 @@ export function Enquiry({
       >
         {step < 3 && (
           <>
-            <h3>{['Personal details', 'Family and community', 'Class 12 details'][step]}</h3>
+            <h3>{['Personal details', 'Family details', 'Class 12 details'][step]}</h3>
             <div className="grid">
-              {(step === 1 ? familyFields : step === 0 ? fields.slice(0, 6) : fields.slice(6)).map(([k, title, type]) => (
-                <label key={k}>
-                  {title}
-                  {type === 'number' && step === 2 && k !== 'passingYear' ? ' / 100' : ''}
-                  <input
-                    required
-                    maxLength={step === 1 && type !== 'number' ? 100 : undefined}
-                    type={type || 'text'}
-                    minLength={k === 'name' ? 2 : 1}
-                    disabled={!!s && k === 'email'}
-                    min={type === 'number' ? (k === 'passingYear' ? 1950 : 0) : undefined}
-                    max={
-                      type === 'date'
-                        ? new Date().toISOString().slice(0, 10)
-                        : k === 'passingYear'
-                          ? new Date().getFullYear() + 1
-                          : k === 'annualIncome' ? 999999999 : 100
-                    }
-                    pattern={k === 'mobile' ? '[0-9]{10}' : step === 1 && type !== 'number' ? '.*\\S.*' : undefined}
-                    title={k === 'mobile' ? 'Enter 10 digits' : title}
-                    value={values[k]}
-                    onChange={(e) =>
-                      set({
-                        ...values,
-                        [k]:
-                          type === 'number' && e.target.value !== ''
-                            ? Number(e.target.value)
-                            : e.target.value,
-                      })
-                    }
-                  />
-                </label>
-              ))}
+              {(step === 1 ? familyFields : step === 0 ? fields.slice(0, 6) : fields.slice(6)).map(
+                ([k, title, type]) => (
+                  <label key={k}>
+                    {title}
+                    {type === 'number' && step === 2 && k !== 'passingYear' ? ' / 100' : ''}
+                    {k === 'board' ? (
+                      <select
+                        required
+                        value={examBoards.includes(String(values[k])) ? values[k] : ''}
+                        onChange={(e) => set({ ...values, board: e.target.value })}
+                      >
+                        <option value="" disabled>
+                          Select board
+                        </option>
+                        {examBoards.map((board) => (
+                          <option key={board}>{board}</option>
+                        ))}
+                      </select>
+                    ) : k === 'passingYear' ? (
+                      <select
+                        required
+                        value={passingYears.includes(Number(values[k])) ? values[k] : ''}
+                        onChange={(e) => set({ ...values, passingYear: Number(e.target.value) })}
+                      >
+                        <option value="" disabled>
+                          Select passing year
+                        </option>
+                        {passingYears.map((year) => (
+                          <option key={year}>{year}</option>
+                        ))}
+                      </select>
+                    ) : step === 2 && type === 'number' ? (
+                      <input
+                        required
+                        inputMode="numeric"
+                        maxLength={3}
+                        pattern="[0-9]{2}|100"
+                        title="Enter 00 to 100 using two or three digits"
+                        value={values[k]}
+                        onChange={(e) =>
+                          set({ ...values, [k]: e.target.value.replace(/[^0-9]/g, '').slice(0, 3) })
+                        }
+                      />
+                    ) : (
+                      <input
+                        required={k !== 'guardianName'}
+                        maxLength={step === 1 && type !== 'number' ? 100 : undefined}
+                        type={type || 'text'}
+                        minLength={k === 'name' ? 2 : 1}
+                        disabled={!!s && k === 'email'}
+                        min={type === 'number' ? (k === 'passingYear' ? 1950 : 0) : undefined}
+                        max={
+                          type === 'date'
+                            ? new Date().toISOString().slice(0, 10)
+                            : k === 'passingYear'
+                              ? new Date().getFullYear() + 1
+                              : k === 'annualIncome'
+                                ? 999999999
+                                : 100
+                        }
+                        pattern={
+                          k === 'mobile'
+                            ? '[0-9]{10}'
+                            : step === 1 && type !== 'number'
+                              ? '.*\\S.*'
+                              : undefined
+                        }
+                        title={k === 'mobile' ? 'Enter 10 digits' : title}
+                        value={values[k]}
+                        onChange={(e) =>
+                          set({
+                            ...values,
+                            [k]:
+                              type === 'number' && e.target.value !== ''
+                                ? Number(e.target.value)
+                                : e.target.value,
+                          })
+                        }
+                      />
+                    )}
+                  </label>
+                ),
+              )}
             </div>
             {step === 2 && (
               <p className="info">

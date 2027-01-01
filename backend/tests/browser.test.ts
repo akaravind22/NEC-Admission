@@ -80,10 +80,22 @@ test('browser enquiry through Principal allocation', async () => {
       'Salem',
       'Tamil Nadu',
     ]
-    const academics = ['Example Higher Secondary', 'State', '2026', '93', '90', '91']
-    const family = ['Example Father', 'Example Mother', 'Example Guardian', 'Technician', 'Teacher', '250000', 'Example community']
+    const academics = ['Example Higher Secondary', '93', '90', '91']
+    const family = [
+      'Example Father',
+      'Example Mother',
+      'Example Guardian',
+      'Technician',
+      'Teacher',
+      '250000',
+      'Example community',
+    ]
     for (const values of [details, family, academics]) {
       for (const [i, v] of values.entries()) await s.locator('form input').nth(i).fill(v)
+      if (values === academics) {
+        await s.getByLabel('Class 12 board').selectOption('State Board')
+        await s.getByLabel('Passing year').selectOption({ index: 1 })
+      }
       await click(s, 'Continue')
     }
     for (const [i, d] of ['EEE', 'CSE', 'AIDS', 'MECH'].entries())
